@@ -585,16 +585,26 @@ $("btnSogo").addEventListener("click", () => {
     score = Math.max(40, Math.min(99, score + adj));
   }
   const today = new Date();
-  const seed = lp * 131 + gokaku[4].num * 17 + today.getFullYear() * 372 + (today.getMonth() + 1) * 31 + today.getDate();
-  const rnd = seededRand(seed);
-  const todayStars = 2 + Math.floor(rnd() * 4);
-  const luckyColor = LUCKY_COLORS[Math.floor(rnd() * LUCKY_COLORS.length)];
-  const luckyItem = LUCKY_ITEMS[Math.floor(rnd() * LUCKY_ITEMS.length)];
-  const yrnd = seededRand(today.getFullYear() * 977 + lp * 31 + gokaku[4].num * 7);
-  const yearStars = 2 + Math.floor(yrnd() * 4);
-  const yearText = YEAR_TEXTS[Math.floor(yrnd() * YEAR_TEXTS.length)];
-  const luckyAction = LUCKY_ACTIONS[Math.floor(yrnd() * LUCKY_ACTIONS.length)];
-  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, todayStars, luckyColor, luckyItem, yearStars, yearText, luckyAction, year: today.getFullYear(), hand: sogoHand, face: sogoFace, handSide: $("inSogoHandSide").value, handDom: $("inSogoHandDom").value, birthStr: `${y}年${mo}月${d}日` };
+  const honmei = honmeiStar(y, mo, d);
+  const kyu = KYUSEI[honmei];
+  const yCenter = yearCenterStar(today.getFullYear());
+  const honPal = palaceOf(honmei, yCenter);
+  const goPal = palaceOf(5, yCenter);
+  const OPP = { 1: 9, 9: 1, 3: 7, 7: 3, 4: 6, 6: 4, 2: 8, 8: 2 };
+  const yearStars = PALACE_YEAR[honPal].stars;
+  const yearText = PALACE_YEAR[honPal].text;
+  const satsText = goPal === 5 ? "今年は五黄土星が中宮にあり、特定の方位に強い凶は出にくい年とされます"
+    : (honPal === 5 ? `方位の注意点として、五黄殺は${PALACE[goPal].dir}、暗剣殺は${PALACE[OPP[goPal]].dir}です`
+    : `方位の注意点として、本命殺は${PALACE[honPal].dir}、五黄殺は${PALACE[goPal].dir}、暗剣殺は${PALACE[OPP[goPal]].dir}です`);
+  const yearNote = `九星気学では、今年あなたの本命星「${kyu.name}」は${PALACE[honPal].name}（${PALACE[honPal].dir}）に入ります。${satsText}。引っ越しや長距離の移動では、凶方位を避けるのが無難とされます。`;
+  const dIdx = dayKanIndex(today);
+  const rel = elRelation(KAN_EL[dIdx % 10], kyu.el);
+  const todayStars = rel.stars;
+  const todayText = `今日は${KAN[dIdx % 10]}${SHI[dIdx % 12]}の日です。日の五行「${KAN_EL[dIdx % 10]}」と、あなたの本命星の五行「${kyu.el}」は、${rel.name}の関係にあります。${rel.text}`;
+  const luckyColor = EL_COLORS[kyu.el];
+  const luckyItem = LUCKY_ITEMS[Math.floor(seededRand(lp * 131 + gokaku[4].num * 17 + today.getDate())() * LUCKY_ITEMS.length)];
+  const luckyAction = LUCKY_ACTIONS[honPal % LUCKY_ACTIONS.length];
+  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, todayStars, luckyColor, luckyItem, yearStars, yearText, luckyAction, year: today.getFullYear(), honmei, kyu, honPal, yearNote, todayText, hand: sogoHand, face: sogoFace, handSide: $("inSogoHandSide").value, handDom: $("inSogoHandDom").value, birthStr: `${y}年${mo}月${d}日` };
   renderSogo();
 });
 function rankLabel(score){
@@ -657,6 +667,7 @@ function renderSogo(){
   h += `<div class="card"><h2>あなたの性格</h2>
     <p>${s.zod.brief}</p>
     <p>${lp.brief}</p>
+    <p>九星気学では<b>${s.kyu.name}</b>に生まれました。${s.kyu.trait}</p>
     ${D ? `<p>${s.zod.detail}</p><p>${lp.detail}</p><p>干支は${s.eto.name}。${s.eto.brief}</p>${s.blood ? `<p>${s.blood}型：${BLOOD[s.blood]}</p>` : ""}` : ""}
   </div>`;
   h += `<div class="card"><h2>運勢</h2>
@@ -693,10 +704,12 @@ function renderSogo(){
   h += `<div class="card"><h2>${s.year}年の運勢</h2>
     <div class="cat"><div class="ch"><span class="t">今年の総合</span><span class="stars">${stars(s.yearStars)}</span></div>
     <p>${D ? s.yearText : shortText(s.yearText)}</p>
+    ${D ? `<p>${s.yearNote}</p>` : ""}
     <p>今年のラッキーアクションは<b>${s.luckyAction}</b>です。</p></div>
   </div>`;
   h += `<div class="card"><h2>今日の運勢</h2>
     <div class="cat"><div class="ch"><span class="t">総合</span><span class="stars">${stars(s.todayStars)}</span></div>
+    <p>${s.todayText}</p>
     <p>${D ? "ラッキーカラーは" : "ラッキーカラー："}<b>${s.luckyColor}</b>、ラッキーアイテムは<b>${s.luckyItem}</b>です。${D ? "今日は小さなことでも「やってみる」姿勢が運を呼びます。気になっていた連絡や片付けを一つ片付けると、流れが良くなります。" : ""}</p></div>
   </div>`;
   {
@@ -705,7 +718,7 @@ function renderSogo(){
     P.push(`生まれ持った性質としては、${s.zod.name}の「${s.zod.brief}」という面と、運命数${s.lp}「${lp.title}」の性質が重なります。${lp.detail}`);
     if (s.hand) P.push(`手相では${HAND_TYPES[s.hand.typeKey].name}が見られます。${HAND_TYPES[s.hand.typeKey].detail}`);
     if (s.face) P.push(`人相では${FACE_SHAPES[s.face.shape].name}の輪郭です。${FACE_SHAPES[s.face.shape].detail}`);
-    P.push(`今年（${s.year}年）は、${s.yearText}ラッキーアクションの「${s.luckyAction}」を日常に取り入れることが、運の流れを自分の側に引き寄せるきっかけになります。名前・生年月日・手相・人相は、どれか一つだけを見るのではなく、全体の重なりとして見ることが大切です。良い面は素直に伸ばし、気になる面は意識して補う。その積み重ねが、これからの運気を着実に押し上げていきます。`);
+    P.push(`今年（${s.year}年）は九星で見ると、${s.yearText.split("。")[0]}。ラッキーアクションの「${s.luckyAction}」を日常に取り入れることが、運の流れを自分の側に引き寄せるきっかけになります。名前・生年月日・手相・人相は、どれか一つだけを見るのではなく、全体の重なりとして見ることが大切です。良い面は素直に伸ばし、気になる面は意識して補う。その積み重ねが、これからの運気を着実に押し上げていきます。`);
     h += `<div class="card"><h2>総合総評</h2>${(D ? P : P.slice(0, 2)).map(p => `<p>${p}</p>`).join("")}</div>`;
   }
   const el = $("resSogo");
@@ -735,7 +748,7 @@ function personData(seiId, meiId, birthId){
   const seiArr = resolveName(sei), meiArr = resolveName(mei);
   const unknown = [...seiArr, ...meiArr].filter(c => !c.v).map(c => c.ch);
   const [y, mo, d] = birth.split("-").map(Number);
-  return { name: sei + mei, seiArr, meiArr, unknown, y, mo, d, zod: zodiacOf(mo, d), lp: lifepathOf(y, mo, d) };
+  return { name: sei + mei, seiArr, meiArr, unknown, y, mo, d, zod: zodiacOf(mo, d), lp: lifepathOf(y, mo, d), honmei: honmeiStar(y, mo, d) };
 }
 $("btnAisho").addEventListener("click", () => {
   const p1 = personData("inSei1", "inMei1", "inBirth1");
@@ -779,7 +792,11 @@ $("btnAisho").addEventListener("click", () => {
   const score = Math.max(30, Math.min(99, elScore + adj));
   const pairKey = [p1.zod.el, p2.zod.el].sort().join("");
   const handPair = (p1.hand && p2.hand) ? (EL_PAIR[[HAND_EL[p1.hand.typeKey], HAND_EL[p2.hand.typeKey]].sort().join("")] || "") : "";
-  lastAisho = { p1, p2, score, pairText: EL_PAIR[pairKey] || "", jinSum: g1[1].num + g2[1].num, handPair };
+  const e1 = KYUSEI[p1.honmei].el, e2 = KYUSEI[p2.honmei].el;
+  const kyuRel = e1 === e2 ? `九星の五行では、お二人とも「${e1}」の気を持つ比和の関係です。価値観や生活のリズムが似ていて、長く一緒にいても疲れない組み合わせです。`
+    : ((EL_GEN[e1] === e2 || EL_GEN[e2] === e1) ? `九星の五行では「${e1}」と「${e2}」の相生の関係です。一方がもう一方を自然に生かし合える、支え合いの組み合わせです。`
+    : `九星の五行では「${e1}」と「${e2}」の相剋の関係です。刺激のある組み合わせで、ぶつかることもありますが、その分お互いを成長させる関係です。`);
+  lastAisho = { p1, p2, score, pairText: EL_PAIR[pairKey] || "", jinSum: g1[1].num + g2[1].num, handPair, kyuRel };
   renderAisho();
 });
 function aishoRank(score){
@@ -801,7 +818,8 @@ function renderAisho(){
       <div class="rank">${aishoRank(a.score)}</div>
       <div class="meter"><i style="width:${a.score}%"></i></div>
     </div>
-    <p>${D ? a.pairText : shortText(a.pairText)}</p>`;
+    <p>${D ? a.pairText : shortText(a.pairText)}</p>
+    ${D && a.kyuRel ? `<p>${a.kyuRel}</p>` : ""}`;
   if (D){
     const seedBase = (a.p1.name + a.p2.name).split("").reduce((x, c) => x + c.charCodeAt(0), 0);
     const miniDefs = [["恋愛の相性", 0], ["結婚の相性", 3], ["仕事での協力", 7], ["お金の感覚", 11]];
@@ -835,6 +853,60 @@ function renderAisho(){
   el.innerHTML = h;
   el.classList.add("show");
   el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ 九星気学（本命星・年盤・日干支） ============ */
+const KYUSEI = {
+  1: { name: "一白水星", el: "水", trait: "柔軟で適応力があり、人の気持ちを汲む力に恵まれます。流れる水のように状況に合わせて形を変えられるのが強みで、苦労を経験するほど深みが増す星です。" },
+  2: { name: "二黒土星", el: "土", trait: "堅実で面倒見が良く、コツコツと積み上げる力があります。家庭や身近な人を大切にする、縁の下の力持ちの星です。" },
+  3: { name: "三碧木星", el: "木", trait: "若々しく行動力があり、新しいことに挑戦する勢いに恵まれます。発展とスタートを司る星です。" },
+  4: { name: "四緑木星", el: "木", trait: "信用と縁を大切にし、穏やかで調整力があります。人とのつながりそのものが運を運んでくる星です。" },
+  5: { name: "五黄土星", el: "土", trait: "中心に立つ星で、統率力と強い存在感があります。周囲を巻き込む力の分、謙虚でいることが運を安定させます。" },
+  6: { name: "六白金星", el: "金", trait: "責任感が強く完璧を目指す星です。目上運と仕事運に恵まれ、努力が正当に評価されやすい配置です。" },
+  7: { name: "七赤金星", el: "金", trait: "社交的で愛嬌があり、喜びと金運を司る星です。話す力と楽しむ感覚が運を開きます。" },
+  8: { name: "八白土星", el: "土", trait: "蓄積と変化を司る星です。粘り強さがあり、転機を財産に変える力を持ちます。" },
+  9: { name: "九紫火星", el: "火", trait: "直感と知性、華やかさを司る星です。ひらめきと表現力が運を呼ぶ星です。" },
+};
+const EL_GEN = { "木": "火", "火": "土", "土": "金", "金": "水", "水": "木" };
+const EL_CTL = { "木": "土", "土": "水", "水": "火", "火": "金", "金": "木" };
+const EL_COLORS = { "水": "藍色", "土": "山吹色", "木": "若草色", "金": "銀色", "火": "えんじ色" };
+function digitalRoot(n){ n = Math.abs(n); while (n >= 10) n = String(n).split("").reduce((a, c) => a + Number(c), 0); return n; }
+function honmeiStar(y, mo, d){
+  let yy = y;
+  if (mo < 2 || (mo === 2 && d < 4)) yy = y - 1;
+  let s = 11 - digitalRoot(yy);
+  while (s > 9) s -= 9;
+  while (s < 1) s += 9;
+  return s;
+}
+function yearCenterStar(y){ return ((2017 - y) % 9 + 9) % 9 + 1; }
+const PALACE = { 1: { dir: "北", name: "坎宮" }, 2: { dir: "南西", name: "坤宮" }, 3: { dir: "東", name: "震宮" }, 4: { dir: "南東", name: "巽宮" }, 5: { dir: "中央", name: "中宮" }, 6: { dir: "北西", name: "乾宮" }, 7: { dir: "西", name: "兌宮" }, 8: { dir: "北東", name: "艮宮" }, 9: { dir: "南", name: "離宮" } };
+function palaceOf(star, center){ return ((star - (center - 5) - 1) % 9 + 9) % 9 + 1; }
+const PALACE_YEAR = {
+  1: { stars: 2, text: "北の宮（坎宮）に入る年です。表立った動きより足元を固めることに向く年で、学び直しや体調管理、身近な人との信頼づくりが、翌年以降の飛躍の土台になります。焦って大きな勝負に出るより、準備に徹するのが吉です。" },
+  2: { stars: 3, text: "南西の宮（坤宮）に入る年です。家庭や身近な人との関係がテーマになります。コツコツした積み重ねと蓄えが運を押し上げる年で、派手さより堅実さが実を結びます。" },
+  3: { stars: 5, text: "東の宮（震宮）に入る年です。新しいことが動き出す発展の年で、挑戦やスタートに追い風が吹きます。勢いが過ぎて口論や早とちりにならないよう注意すれば、大きく伸びる年です。" },
+  4: { stars: 4, text: "南東の宮（巽宮）に入る年です。縁と信用が広がる年で、人とのつながりや紹介が幸運を運びます。遠方との縁も深まる配置で、約束を守る姿勢が評判を押し上げます。" },
+  5: { stars: 2, text: "中宮に入る年です。周囲の出来事に振り回されやすく、物事が停滞しがちな「充電」の年とされます。新しいことを始めるより、整理と見直し、体調管理に徹するのが賢明です。来年の動き出しに備えて、静かに力を蓄えてください。" },
+  6: { stars: 5, text: "北西の宮（乾宮）に入る年です。仕事運と目上運が高まる年で、責任ある立場や大きな仕事を任されやすく、努力が正当に評価されます。完璧を求めすぎて一人で抱え込まないことが鍵です。" },
+  7: { stars: 4, text: "西の宮（兌宮）に入る年です。喜びと実りの年で、金運や交友運が活発になり、楽しい縁が増えます。その分、散財と羽目の外しすぎには注意。実りを蓄えに回す意識が運を長持ちさせます。" },
+  8: { stars: 4, text: "北東の宮（艮宮）に入る年です。変化と転機の年で、住まい・仕事・人間関係に動きが出やすく、その変化は財産や蓄積につながる前向きなものになりやすい配置です。変化を恐れず受け入れることが吉です。" },
+  9: { stars: 4, text: "南の宮（離宮）に入る年です。注目と名誉の年で、仕事や活動が人の目に留まりやすく、評価や人気が高まります。一方で、言葉や文書のトラブル、目立ちすぎによる反発には注意。丁寧な確認が運を守ります。" },
+};
+const KAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+const KAN_EL = ["木", "木", "火", "火", "土", "土", "金", "金", "水", "水"];
+const SHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+function dayKanIndex(date){
+  const base = Date.UTC(2024, 0, 1);
+  const cur = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return ((Math.round((cur - base) / 86400000) % 60) + 60) % 60;
+}
+function elRelation(dayEl, myEl){
+  if (dayEl === myEl) return { name: "比和", stars: 4, text: "気が合う日で、自分のペースで進めやすい日です。無理に動くより、いつもの手順を丁寧に進めることが安定につながります。" };
+  if (EL_GEN[dayEl] === myEl) return { name: "相生", stars: 5, text: "日の気があなたを生かす追い風の日です。人からの助けや良い話が入りやすく、挑戦や申し出に向きます。受けた恩にはその日のうちにお礼を返すと、運が巡ります。" };
+  if (EL_GEN[myEl] === dayEl) return { name: "相生", stars: 3, text: "あなたの気が日を生かす、力を使う日です。人を助けたり前に出たりする場面が増える分、消耗もしやすい日です。夜はしっかり休んでください。" };
+  if (EL_CTL[dayEl] === myEl) return { name: "相剋", stars: 2, text: "少し慎重にいきたい日です。大事な決断や契約は、できれば明日以降に回すのが無難です。確認を丁寧にすれば、問題は避けられます。" };
+  return { name: "相剋", stars: 3, text: "主導権を握りやすい日です。自分の判断で進められますが、強く出過ぎると反発も受けます。譲る場面と押す場面の見極めが鍵になります。" };
 }
 
 /* ============ 手相（写真から線を読み取る） ============ */
