@@ -597,14 +597,8 @@ $("btnSogo").addEventListener("click", () => {
     : (honPal === 5 ? `方位の注意点として、五黄殺は${PALACE[goPal].dir}、暗剣殺は${PALACE[OPP[goPal]].dir}です`
     : `方位の注意点として、本命殺は${PALACE[honPal].dir}、五黄殺は${PALACE[goPal].dir}、暗剣殺は${PALACE[OPP[goPal]].dir}です`);
   const yearNote = `九星気学では、今年あなたの本命星「${kyu.name}」は${PALACE[honPal].name}（${PALACE[honPal].dir}）に入ります。${satsText}。引っ越しや長距離の移動では、凶方位を避けるのが無難とされます。`;
-  const dIdx = dayKanIndex(today);
-  const rel = elRelation(KAN_EL[dIdx % 10], kyu.el);
-  const todayStars = rel.stars;
-  const todayText = `今日は${KAN[dIdx % 10]}${SHI[dIdx % 12]}の日です。日の五行「${KAN_EL[dIdx % 10]}」と、あなたの本命星の五行「${kyu.el}」は、${rel.name}の関係にあります。${rel.text}`;
-  const luckyColor = EL_COLORS[kyu.el];
-  const luckyItem = LUCKY_ITEMS[Math.floor(seededRand(lp * 131 + gokaku[4].num * 17 + today.getDate())() * LUCKY_ITEMS.length)];
   const luckyAction = LUCKY_ACTIONS[honPal % LUCKY_ACTIONS.length];
-  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, todayStars, luckyColor, luckyItem, yearStars, yearText, luckyAction, year: today.getFullYear(), honmei, kyu, honPal, yearNote, todayText, hand: sogoHand, face: sogoFace, handSide: $("inSogoHandSide").value, handDom: $("inSogoHandDom").value, birthStr: `${y}年${mo}月${d}日` };
+  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, yearStars, yearText, luckyAction, year: today.getFullYear(), honmei, kyu, honPal, yearNote, hand: sogoHand, face: sogoFace, handSide: $("inSogoHandSide").value, handDom: $("inSogoHandDom").value, birthStr: `${y}年${mo}月${d}日` };
   renderSogo();
 });
 function rankLabel(score){
@@ -614,6 +608,20 @@ function rankLabel(score){
   if (score >= 45) return "小吉運 ― これから上向く運気です";
   return "運気は上昇中 ― 焦らず一歩ずつ";
 }
+const OLDAGE_BY_TIER = {
+  5: "晩年にかけて運気が大きく開く配置です。若い頃の努力が実を結び、周囲からの尊敬も集まる老後が期待できます。健康管理さえ怠らなければ、充実した晩年になるでしょう。",
+  4: "晩年運は安定しています。年齢を重ねるほどに落ち着きと信頼が増し、穏やかで実りある老後が期待できる配置です。",
+  3: "晩年運は中庸で、大きな波はありません。若いうちからの蓄えと健康習慣が、そのまま老後の安心につながる配置です。",
+  2: "晩年は少し注意が要る配置です。早めの備え（健康・蓄え・頼れる人間関係）が老後の安心を大きく左右します。備えさえしておけば、穏やかに過ごせるでしょう。",
+  1: "晩年に向けて備えが大切な配置です。若い頃からの健康管理と蓄え、人との縁を大切にすることが、老後の運気を底上げします。無理のない生活設計を心がけてください。",
+};
+const EL_OLDAGE = {
+  "木": "九星の五行では、老後は学びや趣味を続けることが運気を保ちます。新しいことに挑戦する気持ちそのものが、若さを保つ秘訣です。",
+  "火": "九星の五行では、老後は人との交流と表現の場を持つことが運気を保ちます。地域の集まりや趣味の発表の場が、元気の源になります。",
+  "土": "九星の五行では、老後は家庭と身近な人との時間が運気を安定させます。庭いじりや料理など、手を動かす趣味も向いています。",
+  "金": "九星の五行では、老後は規則正しい生活と、長年磨いた専門や趣味を深めることが運気を保ちます。人に教える立場になるのも吉です。",
+  "水": "九星の五行では、老後は静かな時間と知的な趣味が運気を保ちます。読書や水辺の散歩など、心を落ち着ける習慣が向いています。",
+};
 function renderSogo(){
   if (!lastSogo) return;
   const D = DEPTH === "detail";
@@ -626,6 +634,7 @@ function renderSogo(){
     { t: "健康運", g: s.gokaku[2], txt: "地格は基礎体力と若い頃からの運気を表します。" + TIER_COMMENT[s.gokaku[2].f.score] + "規則正しい睡眠と、無理のない運動習慣が運気を底上げします。" },
     { t: "対人運", g: s.gokaku[3], txt: "外格は人間関係と社会での顔を表します。" + TIER_COMMENT[s.gokaku[3].f.score] + "人との縁は運気の入口です。挨拶と感謝を丁寧にすることが、対人運を底上げします。" },
     { t: "家庭運", g: s.gokaku[0], txt: "天格は家系から受け継ぐ土台と家庭の基盤を表します。" + TIER_COMMENT[s.gokaku[0].f.score] + "身近な人との時間を大切にすることが、家庭運と全体運の安定につながります。" },
+    { t: "老後の運勢", g: s.gokaku[4], txt: "総格は後半生から晩年の運気を表します。" + OLDAGE_BY_TIER[s.gokaku[4].f.score] + EL_OLDAGE[s.kyu.el] },
   ];
   {
     const LR = k => (s.hand && s.hand.lines) ? lineReading(k, s.hand.lines[k]) : null;
@@ -638,9 +647,10 @@ function renderSogo(){
     if (lifeR) catDefs[4].txt += "手相では、" + lifeR[0];
     if (heartR && heartR[1]) catDefs[5].txt += "手相では、" + heartR[1];
     else if (s.face && s.face.features && s.face.features[2]) catDefs[5].txt += "人相では、" + FACE_FEATURES[s.face.features[2]];
-    if (s.face && s.face.levels) catDefs[6].txt += "人相では、" + SANTEI[2].texts[s.face.levels[2]];
+    if (s.face && s.face.levels) catDefs[7].txt += "人相の下停（晩年を表す部分）では、" + SANTEI[2].texts[s.face.levels[2]];
+    if (lifeR && lifeR[1]) catDefs[7].txt += "手相では、" + lifeR[1];
     if (D){
-      const CAT_ADVICE = { "仕事運": "焦って結果を求めるより、一つのことを丁寧に仕上げる姿勢が、周囲からの評価と信頼につながります。", "恋愛運": "相手の言葉だけでなく、その裏にある気持ちまで想像してみることが、関係を一段深める鍵になります。", "結婚運": "将来の暮らしの話を少しずつ共有していくことが、安心感と信頼を静かに育てていきます。", "金運": "大きな勝負に走るより、固定費の見直しのような小さな改善の積み重ねが、金運を着実に押し上げます。", "健康運": "疲れ切る前に休む勇気を持つことが、長く元気に過ごすための一番の秘訣です。", "対人運": "聞き役に回る場面でこそ、あなたの人望と信用が静かに高まっていきます。", "家庭運": "何気ない日常の会話と「ありがとう」の一言を大切にすることが、家庭の安心感を育てます。" };
+      const CAT_ADVICE = { "仕事運": "焦って結果を求めるより、一つのことを丁寧に仕上げる姿勢が、周囲からの評価と信頼につながります。", "恋愛運": "相手の言葉だけでなく、その裏にある気持ちまで想像してみることが、関係を一段深める鍵になります。", "結婚運": "将来の暮らしの話を少しずつ共有していくことが、安心感と信頼を静かに育てていきます。", "金運": "大きな勝負に走るより、固定費の見直しのような小さな改善の積み重ねが、金運を着実に押し上げます。", "健康運": "疲れ切る前に休む勇気を持つことが、長く元気に過ごすための一番の秘訣です。", "対人運": "聞き役に回る場面でこそ、あなたの人望と信用が静かに高まっていきます。", "家庭運": "何気ない日常の会話と「ありがとう」の一言を大切にすることが、家庭の安心感を育てます。", "老後の運勢": "今のうちからの小さな備え（健康・蓄え・人の縁）の積み重ねが、老後の安心を大きくします。" };
       for (const c of catDefs) c.txt += CAT_ADVICE[c.t] || "";
     }
   }
@@ -706,11 +716,6 @@ function renderSogo(){
     <p>${D ? s.yearText : shortText(s.yearText)}</p>
     ${D ? `<p>${s.yearNote}</p>` : ""}
     <p>今年のラッキーアクションは<b>${s.luckyAction}</b>です。</p></div>
-  </div>`;
-  h += `<div class="card"><h2>今日の運勢</h2>
-    <div class="cat"><div class="ch"><span class="t">総合</span><span class="stars">${stars(s.todayStars)}</span></div>
-    <p>${s.todayText}</p>
-    <p>${D ? "ラッキーカラーは" : "ラッキーカラー："}<b>${s.luckyColor}</b>、ラッキーアイテムは<b>${s.luckyItem}</b>です。${D ? "今日は小さなことでも「やってみる」姿勢が運を呼びます。気になっていた連絡や片付けを一つ片付けると、流れが良くなります。" : ""}</p></div>
   </div>`;
   {
     const P = [];
@@ -793,10 +798,20 @@ $("btnAisho").addEventListener("click", () => {
   const pairKey = [p1.zod.el, p2.zod.el].sort().join("");
   const handPair = (p1.hand && p2.hand) ? (EL_PAIR[[HAND_EL[p1.hand.typeKey], HAND_EL[p2.hand.typeKey]].sort().join("")] || "") : "";
   const e1 = KYUSEI[p1.honmei].el, e2 = KYUSEI[p2.honmei].el;
+  const clampN = v => Math.max(5, Math.min(99, Math.round(v)));
+  const relBase = e1 === e2 ? 75 : ((EL_GEN[e1] === e2 || EL_GEN[e2] === e1) ? 85 : 55);
+  const jinF = fortuneOf(g1[1].num + g2[1].num).score;
+  const soAvg = (g1[4].f.score + g2[4].f.score) / 2;
+  const minis = {
+    love: clampN(score * 0.4 + elScore * 0.6),
+    marriage: clampN(score * 0.4 + (35 + jinF * 12) * 0.6 + (relBase - 70) / 3),
+    work: clampN(score * 0.4 + relBase * 0.6),
+    money: clampN(score * 0.4 + (35 + soAvg * 12) * 0.6),
+  };
   const kyuRel = e1 === e2 ? `九星の五行では、お二人とも「${e1}」の気を持つ比和の関係です。価値観や生活のリズムが似ていて、長く一緒にいても疲れない組み合わせです。`
     : ((EL_GEN[e1] === e2 || EL_GEN[e2] === e1) ? `九星の五行では「${e1}」と「${e2}」の相生の関係です。一方がもう一方を自然に生かし合える、支え合いの組み合わせです。`
     : `九星の五行では「${e1}」と「${e2}」の相剋の関係です。刺激のある組み合わせで、ぶつかることもありますが、その分お互いを成長させる関係です。`);
-  lastAisho = { p1, p2, score, pairText: EL_PAIR[pairKey] || "", jinSum: g1[1].num + g2[1].num, handPair, kyuRel };
+  lastAisho = { p1, p2, score, pairText: EL_PAIR[pairKey] || "", jinSum: g1[1].num + g2[1].num, handPair, kyuRel, minis };
   renderAisho();
 });
 function aishoRank(score){
@@ -822,10 +837,9 @@ function renderAisho(){
     ${D && a.kyuRel ? `<p>${a.kyuRel}</p>` : ""}`;
   if (D){
     const seedBase = (a.p1.name + a.p2.name).split("").reduce((x, c) => x + c.charCodeAt(0), 0);
-    const miniDefs = [["恋愛の相性", 0], ["結婚の相性", 3], ["仕事での協力", 7], ["お金の感覚", 11]];
-    h += `<h3>分野別の相性</h3>` + miniDefs.map(([label, off]) => {
-      const r = seededRand(seedBase * 13 + off * 101);
-      let v = Math.max(5, Math.min(99, a.score + Math.floor(r() * 13) - 6));
+    const miniDefs = [["恋愛の相性", "love"], ["結婚の相性", "marriage"], ["仕事での協力", "work"], ["お金の感覚", "money"]];
+    h += `<h3>分野別の相性</h3>` + miniDefs.map(([label, key]) => {
+      let v = a.minis[key];
       if (label === "恋愛の相性"){
         const hs = [a.p1.hand, a.p2.hand].map(hd => (hd && hd.lines && hd.lines.heart) ? hd.lines.heart.clarity : null).filter(x => x !== null);
         if (hs.length === 2) v = Math.max(5, Math.min(99, v + Math.round(((hs[0] + hs[1]) / 2 - 0.5) * 8)));
