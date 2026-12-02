@@ -207,26 +207,10 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
         </div>
       </div>
       <label class="flabel">手のひらの写真（任意）</label>
-      <div class="row2">
-        <div>
-          <label class="flabel">どちらの手ですか</label>
-          <select id="inSogoHandSide">
-            <option value="right">右手</option>
-            <option value="left">左手</option>
-          </select>
-        </div>
-        <div>
-          <label class="flabel">利き手ですか</label>
-          <select id="inSogoHandDom">
-            <option value="yes">利き手</option>
-            <option value="no">利き手じゃない</option>
-          </select>
-        </div>
-      </div>
       <div class="photoin">
         <label class="plabel" for="inSogoHandPhoto">📷 手のひらの写真を選ぶ</label>
         <input type="file" id="inSogoHandPhoto" accept="image/*">
-        <div class="small">明るい場所で、手のひらをまっすぐ開いて、ピントを合わせて撮ってください。</div>
+        <div class="small">片手でも、両手が写った写真でも大丈夫です（両手の場合は両方読み取ります）。明るい場所で、手のひらをまっすぐ開いて、ピントを合わせて撮ってください。</div>
         <div id="sogoHandPreview"></div>
         <div class="status" id="sogoHandStatus"></div>
       </div>
@@ -580,7 +564,7 @@ $("btnSogo").addEventListener("click", () => {
   let score = Math.round(40 + (avg - 1) / 4 * 59);
   {
     let adj = 0;
-    if (sogoHand && sogoHand.lines){ const cs = ["life", "head", "heart"].map(k => sogoHand.lines[k]).filter(Boolean).map(f => f.clarity); if (cs.length) adj += Math.round((cs.reduce((a, b) => a + b, 0) / cs.length - 0.5) * 8); }
+    { const hac = handAvgClarity(sogoHand); if (hac !== null) adj += Math.round((hac - 0.5) * 8); }
     if (sogoFace && sogoFace.levels && sogoFace.levels.every(l => l === "bal")) adj += 2;
     score = Math.max(40, Math.min(99, score + adj));
   }
@@ -598,7 +582,7 @@ $("btnSogo").addEventListener("click", () => {
     : `方位の注意点として、本命殺は${PALACE[honPal].dir}、五黄殺は${PALACE[goPal].dir}、暗剣殺は${PALACE[OPP[goPal]].dir}です`);
   const yearNote = `九星気学では、今年あなたの本命星「${kyu.name}」は${PALACE[honPal].name}（${PALACE[honPal].dir}）に入ります。${satsText}。引っ越しや長距離の移動では、凶方位を避けるのが無難とされます。`;
   const luckyAction = LUCKY_ACTIONS[honPal % LUCKY_ACTIONS.length];
-  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, yearStars, yearText, luckyAction, year: today.getFullYear(), honmei, kyu, honPal, yearNote, hand: sogoHand, face: sogoFace, handSide: $("inSogoHandSide").value, handDom: $("inSogoHandDom").value, birthStr: `${y}年${mo}月${d}日` };
+  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, yearStars, yearText, luckyAction, year: today.getFullYear(), honmei, kyu, honPal, yearNote, hand: sogoHand, face: sogoFace, birthStr: `${y}年${mo}月${d}日` };
   renderSogo();
 });
 function rankLabel(score){
@@ -637,7 +621,7 @@ function renderSogo(){
     { t: "老後の運勢", g: s.gokaku[4], txt: "総格は後半生から晩年の運気を表します。" + OLDAGE_BY_TIER[s.gokaku[4].f.score] + EL_OLDAGE[s.kyu.el] },
   ];
   {
-    const LR = k => (s.hand && s.hand.lines) ? lineReading(k, s.hand.lines[k]) : null;
+    const LR = k => lineReading(k, handLineOf(s.hand, k));
     const heartR = LR("heart"), headR = LR("head"), lifeR = LR("life");
     if (headR) catDefs[0].txt += "手相では、" + headR[0];
     const fateR = LR("fate");
@@ -648,6 +632,12 @@ function renderSogo(){
     if (heartR && heartR[1]) catDefs[5].txt += "手相では、" + heartR[1];
     else if (s.face && s.face.features && s.face.features[2]) catDefs[5].txt += "人相では、" + FACE_FEATURES[s.face.features[2]];
     if (s.face && s.face.levels) catDefs[7].txt += "人相の下停（晩年を表す部分）では、" + SANTEI[2].texts[s.face.levels[2]];
+    {
+      const notes = [];
+      if (!s.face) notes.push("顔写真を入れると、人相のうち晩年を表す「下停」からも老後を鑑定できます");
+      if (!handLineOf(s.hand, "life")) notes.push("手のひらの写真を入れると、生命線からも老後の様子を見られます");
+      if (notes.length) catDefs[7].note = notes.join("。") + "。";
+    }
     if (lifeR && lifeR[1]) catDefs[7].txt += "手相では、" + lifeR[1];
     if (D){
       const CAT_ADVICE = { "仕事運": "焦って結果を求めるより、一つのことを丁寧に仕上げる姿勢が、周囲からの評価と信頼につながります。", "恋愛運": "相手の言葉だけでなく、その裏にある気持ちまで想像してみることが、関係を一段深める鍵になります。", "結婚運": "将来の暮らしの話を少しずつ共有していくことが、安心感と信頼を静かに育てていきます。", "金運": "大きな勝負に走るより、固定費の見直しのような小さな改善の積み重ねが、金運を着実に押し上げます。", "健康運": "疲れ切る前に休む勇気を持つことが、長く元気に過ごすための一番の秘訣です。", "対人運": "聞き役に回る場面でこそ、あなたの人望と信用が静かに高まっていきます。", "家庭運": "何気ない日常の会話と「ありがとう」の一言を大切にすることが、家庭の安心感を育てます。", "老後の運勢": "今のうちからの小さな備え（健康・蓄え・人の縁）の積み重ねが、老後の安心を大きくします。" };
@@ -681,22 +671,14 @@ function renderSogo(){
     ${D ? `<p>${s.zod.detail}</p><p>${lp.detail}</p><p>干支は${s.eto.name}。${s.eto.brief}</p>${s.blood ? `<p>${s.blood}型：${BLOOD[s.blood]}</p>` : ""}` : ""}
   </div>`;
   h += `<div class="card"><h2>運勢</h2>
-    ${catDefs.map(c => `<div class="cat"><div class="ch"><span class="t">${c.t}</span><span class="stars">${stars(Math.max(2, c.g.f.score))}</span></div><p>${D ? c.txt : shortText(c.txt)}</p></div>`).join("")}
+    ${catDefs.map(c => `<div class="cat"><div class="ch"><span class="t">${c.t}</span><span class="stars">${stars(Math.max(2, c.g.f.score))}</span></div><p>${D ? c.txt : shortText(c.txt)}</p>${c.note ? `<p class="small">${c.note}</p>` : ""}</div>`).join("")}
   </div>`;
   if (s.hand || s.face){
     h += `<div class="card"><h2>手相・人相の鑑定</h2>`;
     if (s.hand){
-      const T = HAND_TYPES[s.hand.typeKey];
-      h += `<p class="small">${s.handSide === "right" ? "右手" : "左手"}・${s.handDom === "yes" ? "利き手" : "利き手ではない方"}の手相です。${s.handDom === "yes" ? "利き手は「現在の自分」を表すとされます。今の状態や、これからの運気を見る手です。" : "利き手でない方は「生まれ持った素質」を表すとされます。持って生まれた才能や本来の性格を見る手です。"}</p>`;
-      h += `<h3>手の形：${T.name}</h3><p>${D ? T.detail : T.brief}</p>`;
-      if (D && s.hand.fingers && s.hand.fingers.length) h += `<h3>指のバランス</h3>` + s.hand.fingers.map(f => `<p>${f}</p>`).join("");
-      const lines = s.hand.lines || {};
-      for (const key of ["heart", "head", "life", "fate"]){
-        const info = LINE_INFO[key], f = lines[key], reading = lineReading(key, f);
-        h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
-        h += reading ? `<p>${D ? reading.join("") : reading[0]}</p>` : `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
-        h += `</div>`;
-      }
+      const list = handList(s.hand);
+      list.forEach((hd, i) => { h += handSectionHTML(hd, D, list.length > 1 ? `手相（${i + 1}つ目の手）` : "手の形"); });
+      if (list.length > 1) h += bothHandsHTML(list, D);
     }
     if (s.face){
       const SF = FACE_SHAPES[s.face.shape];
@@ -721,7 +703,7 @@ function renderSogo(){
     const P = [];
     P.push(`${s.name}さんの鑑定を総合すると、まず名前の中心である人格（${s.gokaku[1].num}画・${s.gokaku[1].f.label}）が、人生の主運を形作っています。${TIER_COMMENT[s.gokaku[1].f.score]}そして総格（${s.gokaku[4].num}画・${s.gokaku[4].f.label}）は人生全体の到達点を示します。${TIER_COMMENT[s.gokaku[4].f.score]}`);
     P.push(`生まれ持った性質としては、${s.zod.name}の「${s.zod.brief}」という面と、運命数${s.lp}「${lp.title}」の性質が重なります。${lp.detail}`);
-    if (s.hand) P.push(`手相では${HAND_TYPES[s.hand.typeKey].name}が見られます。${HAND_TYPES[s.hand.typeKey].detail}`);
+    if (handList(s.hand).length){ const T1 = HAND_TYPES[handList(s.hand)[0].typeKey]; P.push(`手相では${T1.name}が見られます。${T1.detail}`); if (handList(s.hand).length > 1) P.push(`もう一方の手は${HAND_TYPES[handList(s.hand)[1].typeKey].name}です。両手の重なりと違いも含めて、総合的に判断しています。`); }
     if (s.face) P.push(`人相では${FACE_SHAPES[s.face.shape].name}の輪郭です。${FACE_SHAPES[s.face.shape].detail}`);
     P.push(`今年（${s.year}年）は九星で見ると、${s.yearText.split("。")[0]}。ラッキーアクションの「${s.luckyAction}」を日常に取り入れることが、運の流れを自分の側に引き寄せるきっかけになります。名前・生年月日・手相・人相は、どれか一つだけを見るのではなく、全体の重なりとして見ることが大切です。良い面は素直に伸ばし、気になる面は意識して補う。その積み重ねが、これからの運気を着実に押し上げていきます。`);
     h += `<div class="card"><h2>総合総評</h2>${(D ? P : P.slice(0, 2)).map(p => `<p>${p}</p>`).join("")}</div>`;
@@ -786,7 +768,10 @@ $("btnAisho").addEventListener("click", () => {
   const g1 = computeGokaku(p1.seiArr, p1.meiArr), g2 = computeGokaku(p2.seiArr, p2.meiArr);
   const HAND_EL = { earth: "地", air: "風", fire: "火", water: "水" };
   let elScore = EL_SCORE[p1.zod.el][p2.zod.el];
-  if (p1.hand && p2.hand) elScore = Math.round(elScore * 0.6 + EL_SCORE[HAND_EL[p1.hand.typeKey]][HAND_EL[p2.hand.typeKey]] * 0.4);
+  {
+    const t1 = handList(p1.hand).map(hh => HAND_EL[hh.typeKey]), t2 = handList(p2.hand).map(hh => HAND_EL[hh.typeKey]);
+    if (t1.length && t2.length){ let sum = 0, n = 0; for (const a of t1) for (const b of t2){ sum += EL_SCORE[a][b]; n++; } elScore = Math.round(elScore * 0.6 + (sum / n) * 0.4); }
+  }
   let adj = 0;
   if (p1.lp === p2.lp) adj += 6;
   if ((p1.lp === 11 || p1.lp === 22) && (p2.lp === 11 || p2.lp === 22)) adj += 6;
@@ -796,7 +781,7 @@ $("btnAisho").addEventListener("click", () => {
   adj += (fortuneOf(g1[1].num + g2[1].num).score - 3) * 2;
   const score = Math.max(30, Math.min(99, elScore + adj));
   const pairKey = [p1.zod.el, p2.zod.el].sort().join("");
-  const handPair = (p1.hand && p2.hand) ? (EL_PAIR[[HAND_EL[p1.hand.typeKey], HAND_EL[p2.hand.typeKey]].sort().join("")] || "") : "";
+  const handPair = (handList(p1.hand).length && handList(p2.hand).length) ? (EL_PAIR[[HAND_EL[handList(p1.hand)[0].typeKey], HAND_EL[handList(p2.hand)[0].typeKey]].sort().join("")] || "") : "";
   const e1 = KYUSEI[p1.honmei].el, e2 = KYUSEI[p2.honmei].el;
   const clampN = v => Math.max(5, Math.min(99, Math.round(v)));
   const relBase = e1 === e2 ? 75 : ((EL_GEN[e1] === e2 || EL_GEN[e2] === e1) ? 85 : 55);
@@ -841,8 +826,9 @@ function renderAisho(){
     h += `<h3>分野別の相性</h3>` + miniDefs.map(([label, key]) => {
       let v = a.minis[key];
       if (label === "恋愛の相性"){
-        const hs = [a.p1.hand, a.p2.hand].map(hd => (hd && hd.lines && hd.lines.heart) ? hd.lines.heart.clarity : null).filter(x => x !== null);
-        if (hs.length === 2) v = Math.max(5, Math.min(99, v + Math.round(((hs[0] + hs[1]) / 2 - 0.5) * 8)));
+        const personHeart = hd => { const cs = handList(hd).map(hh => (hh.lines && hh.lines.heart) ? hh.lines.heart.clarity : null).filter(x => x !== null); return cs.length ? cs.reduce((x, y) => x + y, 0) / cs.length : null; };
+        const ph1 = personHeart(a.p1.hand), ph2 = personHeart(a.p2.hand);
+        if (ph1 !== null && ph2 !== null) v = Math.max(5, Math.min(99, v + Math.round(((ph1 + ph2) / 2 - 0.5) * 8)));
       }
       return `<div class="cat"><div class="ch"><span class="t" style="font-size:14.5px">${label}</span><span style="font-weight:800;color:var(--gold)">${v}点</span></div><div class="meter" style="margin:6px 0 2px;max-width:none"><i style="width:${v}%"></i></div></div>`;
     }).join("");
@@ -855,7 +841,7 @@ function renderAisho(){
   }
   if (D && (a.p1.hand || a.p2.hand)){
     h += `<h3>手相から見る二人</h3>`;
-    for (const p of [a.p1, a.p2]) if (p.hand){ const hr = p.hand.lines ? lineReading("heart", p.hand.lines.heart) : null; h += `<p>${esc(p.name)}さんは${HAND_TYPES[p.hand.typeKey].name}です。${HAND_TYPES[p.hand.typeKey].brief}${hr ? hr[0] : ""}</p>`; }
+    for (const p of [a.p1, a.p2]) for (const hd of handList(p.hand)){ const hr = lineReading("heart", hd.lines ? hd.lines.heart : null); h += `<p>${esc(p.name)}さんは${HAND_TYPES[hd.typeKey].name}です。${HAND_TYPES[hd.typeKey].brief}${hr ? hr[0] : ""}</p>`; }
     if (a.handPair) h += `<p>手の形の五行で見ると、${a.handPair}</p>`;
   }
   if (D && (a.p1.face || a.p2.face)){
@@ -1292,7 +1278,7 @@ async function makeLM(kind){
   const path = kind === "hand"
     ? "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
     : "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-  const opts = delegate => ({ baseOptions: { modelAssetPath: path, delegate }, runningMode: "IMAGE", numHands: 1, numFaces: 1 });
+  const opts = delegate => ({ baseOptions: { modelAssetPath: path, delegate }, runningMode: "IMAGE", numHands: 2, numFaces: 1 });
   const Cls = kind === "hand" ? v.HandLandmarker : v.FaceLandmarker;
   try { return await Cls.createFromOptions(fileset, opts("GPU")); }
   catch (e) { return await Cls.createFromOptions(fileset, opts("CPU")); }
@@ -1321,15 +1307,23 @@ function rotatedCanvas(img, deg){
 function distPx(a, b, w, h){ const dx = (a.x - b.x) * w, dy = (a.y - b.y) * h; return Math.hypot(dx, dy); }
 
 async function measurePalm(img){
-    if (!_handLM) _handLM = await makeLM("hand");
-    let workImg = img, res = null;
-    for (const deg of [0, 180, 90, 270]){
-      const cand = deg === 0 ? img : rotatedCanvas(img, deg);
-      const r = _handLM.detect(cand);
-      if (r.landmarks && r.landmarks.length){ res = r; workImg = cand; break; }
-    }
-    if (!res) throw new Error("nohand");
-    const lm = res.landmarks[0], w = workImg.naturalWidth || workImg.width, h = workImg.naturalHeight || workImg.height;
+  if (!_handLM) _handLM = await makeLM("hand");
+  let workImg = img, res = null;
+  for (const deg of [0, 180, 90, 270]){
+    const cand = deg === 0 ? img : rotatedCanvas(img, deg);
+    const r = _handLM.detect(cand);
+    if (r.landmarks && r.landmarks.length){ res = r; workImg = cand; break; }
+  }
+  if (!res) throw new Error("nohand");
+  const w = workImg.naturalWidth || workImg.width, h = workImg.naturalHeight || workImg.height;
+  const dScale = Math.min(1, 1000 / Math.max(w, h));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(w * dScale); cv.height = Math.round(h * dScale);
+  const octx = cv.getContext("2d");
+  octx.drawImage(workImg, 0, 0, cv.width, cv.height);
+  const hands = [];
+  let lineCount = 0;
+  for (const lm of res.landmarks.slice(0, 2)){
     const palmW = distPx(lm[5], lm[17], w, h), palmL = distPx(lm[0], lm[9], w, h);
     const mid = distPx(lm[9], lm[12], w, h), idx = distPx(lm[5], lm[8], w, h), ring = distPx(lm[13], lm[16], w, h);
     const pinky = distPx(lm[17], lm[20], w, h), thumb = distPx(lm[1], lm[4], w, h);
@@ -1343,17 +1337,16 @@ async function measurePalm(img){
     else if (pinky / mid <= 0.60) fingers.push("小指は短めです。率直で裏表のない性格の表れとされ、誠実さが信頼を集めます。");
     if (thumb / palmL >= 0.62) fingers.push("親指がしっかりしています。意志の強さと実行力の表れで、決めたことをやり遂げる力があります。");
     else fingers.push("親指は柔らかめのバランスです。協調性と柔軟さの表れで、周囲と歩調を合わせるのが上手です。");
-    // canonical warp + line extraction
     const srcPts = [[lm[5].x * w, lm[5].y * h], [lm[17].x * w, lm[17].y * h], [lm[0].x * w, lm[0].y * h]];
     const M = solveAffine(srcPts, [[70, 80], [330, 80], [200, 370]]);
-    const cv = document.createElement("canvas");
-    cv.width = PCW; cv.height = PCH;
-    const ctx = cv.getContext("2d");
-    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, PCW, PCH);
-    ctx.setTransform(M[0], M[3], M[1], M[4], M[2], M[5]);
-    ctx.drawImage(workImg, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const data = ctx.getImageData(0, 0, PCW, PCH).data;
+    const tcv = document.createElement("canvas");
+    tcv.width = PCW; tcv.height = PCH;
+    const tctx = tcv.getContext("2d");
+    tctx.fillStyle = "#000"; tctx.fillRect(0, 0, PCW, PCH);
+    tctx.setTransform(M[0], M[3], M[1], M[4], M[2], M[5]);
+    tctx.drawImage(workImg, 0, 0);
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    const data = tctx.getImageData(0, 0, PCW, PCH).data;
     let gray = new Float32Array(PCW * PCH);
     for (let i = 0; i < PCW * PCH; i++) gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
     const smooth = boxBlur(gray, PCW, PCH, 2);
@@ -1362,18 +1355,21 @@ async function measurePalm(img){
     for (let i = 0; i < PCW * PCH; i++) strength[i] = Math.max(0, bg[i] - smooth[i]);
     const cpts = lm.map(p => applyAffine(M, p.x * w, p.y * h));
     const lines = analyzeLines(strength, gray, cpts);
-    // draw traced lines on the canonical palm
-    const octx = cv.getContext("2d");
+    const det = M[0] * M[4] - M[1] * M[3];
+    const inv = [M[4] / det, -M[1] / det, (M[1] * M[5] - M[4] * M[2]) / det, -M[3] / det, M[0] / det, (M[3] * M[2] - M[0] * M[5]) / det];
     for (const key of ["heart", "head", "life", "fate"]){
       const f = lines[key];
       if (!f || !f.path) continue;
-      octx.strokeStyle = LINE_INFO[key].color; octx.lineWidth = 3; octx.lineJoin = "round";
+      octx.strokeStyle = LINE_INFO[key].color; octx.lineWidth = Math.max(2, 3 * dScale); octx.lineJoin = "round";
       octx.beginPath();
-      f.path.forEach((p, i) => { if (i === 0) octx.moveTo(p[0], p[1]); else octx.lineTo(p[0], p[1]); });
+      f.path.forEach((p, i) => { const o = applyAffine(inv, p[0], p[1]); const X = o[0] * dScale, Y = o[1] * dScale; if (i === 0) octx.moveTo(X, Y); else octx.lineTo(X, Y); });
       octx.stroke();
     }
-    const lineCount = ["heart", "head", "life", "fate"].filter(k => lines[k]).length;
-  return { data: { typeKey, fingers, lines, manual: false, longPalm, longFinger }, canvas: cv, lineCount };
+    const lc = ["heart", "head", "life", "fate"].filter(k => lines[k]).length;
+    if (lc > lineCount) lineCount = lc;
+    hands.push({ typeKey, fingers, lines, manual: false, longPalm, longFinger, lineCount: lc });
+  }
+  return { data: { hands }, canvas: cv, lineCount, handCount: hands.length };
 }
 /* ============ 人相 ============ */
 const FACE_SHAPES = {
@@ -1447,6 +1443,35 @@ async function measureFace(img){
   return { data, canvas: cv };
 }
 
+function handList(hd){ return hd && hd.hands ? hd.hands : []; }
+function handLineOf(hd, key){ for (const hh of handList(hd)) if (hh.lines && hh.lines[key]) return hh.lines[key]; return null; }
+function handAvgClarity(hd){ const cs = []; for (const hh of handList(hd)) for (const k of ["life", "head", "heart"]) if (hh.lines && hh.lines[k]) cs.push(hh.lines[k].clarity); return cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : null; }
+function handSectionHTML(hand, D, title){
+  const T = HAND_TYPES[hand.typeKey];
+  let h = `<h3>${title}：${T.name}</h3><p>${D ? T.detail : T.brief}</p>`;
+  if (D && hand.fingers && hand.fingers.length) h += `<h3>指のバランス</h3>` + hand.fingers.map(f => `<p>${f}</p>`).join("");
+  const lines = hand.lines || {};
+  for (const key of ["heart", "head", "life", "fate"]){
+    const info = LINE_INFO[key], f = lines[key], reading = lineReading(key, f);
+    h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
+    h += reading ? `<p>${D ? reading.join("") : reading[0]}</p>` : `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
+    h += `</div>`;
+  }
+  return h;
+}
+function bothHandsHTML(list, D){
+  const T1 = HAND_TYPES[list[0].typeKey], T2 = HAND_TYPES[list[1].typeKey];
+  let h = `<h3>両手を合わせて見ると</h3>`;
+  if (list[0].typeKey === list[1].typeKey) h += `<p>両手とも${T1.name}です。生まれ持った素質と、表に出ている現在の状態が一致している相で、ぶれのない生き方を表します。</p>`;
+  else h += `<p>1つ目の手は${T1.name}、2つ目の手は${T2.name}と、手の形が違います。持って生まれた素質と表に出る面に違いがあるタイプで、場面によって違う顔を見せる相です。2つ目の手は、${T2.brief}</p>`;
+  const avg = hd => { const cs = ["life", "head", "heart"].map(k => hd.lines && hd.lines[k]).filter(Boolean).map(f => f.clarity); return cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : null; };
+  const a1 = avg(list[0]), a2 = avg(list[1]);
+  if (a1 !== null && a2 !== null){
+    if (Math.abs(a1 - a2) < 0.08) h += `<p>線の濃さは両手とも同じくらいです。全体のバランスが取れた手相と言えます。</p>`;
+    else h += `<p>線の濃さは${a1 > a2 ? "1つ目" : "2つ目"}の手の方がはっきりしています。はっきりしている方の手を、現在の状態として重めに見ます。</p>`;
+  }
+  return h;
+}
 function bindPhoto(kind, ids, set){
   $(ids.input).addEventListener("change", async ev => {
     const file = ev.target.files[0];
@@ -1462,14 +1487,14 @@ function bindPhoto(kind, ids, set){
       const r = kind === "hand" ? await measurePalm(img) : await measureFace(img);
       prev.innerHTML = ""; prev.appendChild(r.canvas);
       if (kind === "hand"){
-        const d = r.data;
-        meas.innerHTML = `<div class="measure">
-      <div class="m"><div class="k">手の形</div><div class="v">${HAND_TYPES[d.typeKey].name}</div></div>
-      <div class="m"><div class="k">読み取れた線</div><div class="v">${r.lineCount} / 4 本</div></div>
+        const hs = r.data.hands;
+        meas.innerHTML = hs.map((d, i) => `<div class="measure">
+      <div class="m"><div class="k">${hs.length > 1 ? (i + 1) + "つ目の手の形" : "手の形"}</div><div class="v">${HAND_TYPES[d.typeKey].name}</div></div>
+      <div class="m"><div class="k">読み取れた線</div><div class="v">${d.lineCount} / 4 本</div></div>
       <div class="m"><div class="k">手のひら</div><div class="v">${d.longPalm ? "長め" : "四角め"}・指は${d.longFinger ? "長め" : "短め"}</div></div>
-    </div>
+    </div>`).join("") + `
     <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線 <span style="color:#ffd97f">■</span>運命線</p>`;
-        status.textContent = r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。";
+        status.textContent = hs.length > 1 ? "両手とも読み取りました。鑑定ボタンを押すと、両手の手相も含めて鑑定します。" : (r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。");
       } else {
         const d = r.data;
         meas.innerHTML = `<div class="measure">
@@ -1504,7 +1529,7 @@ function bindPhoto(kind, ids, set){
       const sel = meas.querySelector("select");
       sel.addEventListener("change", () => {
         const v = sel.value;
-        set(v ? (kind === "hand" ? { typeKey: v, fingers: [], lines: {}, manual: true } : { shape: v, pcts: null, levels: null, features: [], manual: true }) : null);
+        set(v ? (kind === "hand" ? { hands: [{ typeKey: v, fingers: [], lines: {}, manual: true, lineCount: 0 }] } : { shape: v, pcts: null, levels: null, features: [], manual: true }) : null);
       });
     }
   });
