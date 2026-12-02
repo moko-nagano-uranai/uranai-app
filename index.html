@@ -543,7 +543,7 @@ function shortText(t){ const i = t.indexOf("。"); return i >= 0 ? t.slice(0, i 
 let lastSogo = null;
 function renderPhotoOnly(){
   const el = $("resSogo");
-  const D = detailMode();
+  const D = DEPTH === "detail";
   let h = `<div class="card"><h2>写真の鑑定</h2><p class="small">名前と生年月日を入れると、姓名判断・九星・今年や老後の運勢まで含めた総合鑑定になります。</p></div>`;
   h += `<div class="card"><h2>手相・人相の鑑定</h2>`;
   if (sogoHand){
