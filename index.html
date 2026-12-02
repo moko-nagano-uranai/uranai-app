@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>占い鑑定</title>
+<meta name="description" content="姓名判断・生年月日・相性・手相・人相をまとめて鑑定。写真はスマホの中だけで処理します。">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="占い鑑定">
+<meta name="theme-color" content="#17102e">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#17102e; --bg2:#1f1540; --surface:#251a4d; --surface2:#2d2060;
+  --gold:#e8c877; --gold2:#c9a24d; --text:#f3efe4; --muted:#b9b0d4;
+  --line:#3d2f73; --accent:#8f7fe8; --good:#7fe0b2; --bad:#ff9d9d; --mid:#ffd98a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:linear-gradient(180deg,var(--bg) 0%,#120b26 100%);color:var(--text);
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 56px}
+header{padding:26px 4px 6px;text-align:center}
+header .moon{font-size:30px}
+header h1{font-size:27px;font-weight:900;letter-spacing:.14em;margin:4px 0 2px;color:var(--gold)}
+header p{font-size:12.5px;color:var(--muted);margin:0}
+/* depth toggle */
+.depthbar{
+  display:flex;gap:8px;align-items:center;justify-content:center;margin:16px 0 4px;
+}
+.depthbar span{font-size:13px;color:var(--muted);font-weight:700}
+.depthbar .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.depthbar .seg button{
+  font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;border:none;border-radius:999px;
+  padding:7px 18px;background:transparent;color:var(--muted);
+}
+.depthbar .seg button.on{background:var(--gold);color:#241a05}
+/* tabs */
+nav{
+  position:sticky;top:0;z-index:50;display:flex;gap:8px;
+  margin:10px -16px 0;padding:10px 16px;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+nav button{
+  flex:1;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;
+  border-radius:999px;padding:11px 2px;white-space:nowrap;
+  background:var(--surface);color:var(--text);border:1px solid var(--line);
+}
+nav button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#241a05;border-color:transparent}
+section.tab{display:none;margin-top:18px}
+section.tab.show{display:block}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:18px 16px;margin-top:14px;
+}
+.card h2{font-size:18px;font-weight:900;margin:0 0 4px;color:var(--gold);letter-spacing:.05em}
+.card h3{font-size:16px;font-weight:800;margin:18px 0 6px;color:var(--text)}
+.card p{font-size:14.5px;line-height:1.85;margin:6px 0;color:var(--text)}
+.card .small{font-size:12.5px;color:var(--muted);line-height:1.7}
+label.flabel{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+input[type=text],input[type=date],select{
+  width:100%;font-family:inherit;font-size:17px;padding:12px 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--text);
+}
+input[type=date]{min-height:48px}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+button.go{
+  width:100%;margin-top:18px;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;
+  border:none;border-radius:12px;padding:15px 10px;letter-spacing:.08em;
+  background:linear-gradient(180deg,var(--gold),var(--gold2));color:#241a05;
+  box-shadow:0 4px 18px rgba(232,200,119,.25);
+}
+button.go:active{transform:scale(.99)}
+button.sub{
+  font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;border-radius:10px;
+  padding:11px 14px;background:var(--surface2);color:var(--text);border:1px solid var(--line);
+}
+/* result */
+.result{display:none}
+.result.show{display:block}
+.scorebox{text-align:center;padding:10px 0 2px}
+.scorebox .score{font-size:56px;font-weight:900;color:var(--gold);line-height:1.1}
+.scorebox .score small{font-size:22px}
+.scorebox .rank{font-size:17px;font-weight:800;margin-top:2px}
+.meter{height:10px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:10px auto 4px;max-width:420px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:99px}
+.kv{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.kv .item{
+  flex:1 1 140px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+}
+.kv .item .k{font-size:12px;color:var(--muted);font-weight:700}
+.kv .item .v{font-size:17px;font-weight:800;margin-top:2px}
+.kv .item .v small{font-size:12px;color:var(--muted);font-weight:600}
+table.gokaku{width:100%;border-collapse:collapse;margin-top:8px}
+table.gokaku td,table.gokaku th{border-top:1px solid var(--line);padding:9px 6px;font-size:14.5px;text-align:left;vertical-align:top}
+table.gokaku tr:first-child td,table.gokaku tr:first-child th{border-top:none}
+table.gokaku .num{font-weight:900;font-size:17px;white-space:nowrap}
+.fortune{font-weight:800;white-space:nowrap}
+.f-daikichi{color:var(--good)} .f-kichi{color:var(--good)} .f-hankichi{color:var(--mid)}
+.f-kyo{color:var(--bad)} .f-daikyo{color:var(--bad)}
+.cat{border-top:1px solid var(--line);padding:12px 0 4px}
+.cat:first-of-type{border-top:none}
+.cat .ch{display:flex;align-items:center;gap:10px}
+.cat .ch .t{font-size:16px;font-weight:800}
+.cat .stars{margin-left:auto;color:var(--gold);font-size:15px;letter-spacing:2px;white-space:nowrap}
+.cat p{margin:6px 0 4px}
+/* char stroke editor */
+.chars{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chars .ch{
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;
+  font-size:15px;display:flex;gap:7px;align-items:center;
+}
+.chars .ch b{font-size:18px}
+.chars .ch input{width:52px;font-size:15px;padding:5px 6px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--text);text-align:center}
+.chars .ch.unknown{border-color:var(--bad)}
+/* photo */
+.photoin{
+  border:2px dashed var(--line);border-radius:14px;padding:18px 14px;text-align:center;margin-top:12px;
+  background:var(--bg2);
+}
+.photoin input{display:none}
+.photoin .plabel{font-size:15px;font-weight:700;color:var(--gold);cursor:pointer;display:block}
+.photoin img{max-width:100%;border-radius:10px;margin-top:12px}
+.photoin canvas{max-width:100%;border-radius:10px;margin-top:12px}
+.status{font-size:13.5px;color:var(--muted);margin-top:10px;line-height:1.7}
+.status.err{color:var(--bad)}
+/* line pattern choices */
+.patgroup{margin-top:16px}
+.patgroup .pt{font-size:15.5px;font-weight:800}
+.patgroup .pd{font-size:12.5px;color:var(--muted);margin:2px 0 8px;line-height:1.6}
+.pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pat{
+  border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg2);cursor:pointer;text-align:center;
+}
+.pat.sel{border-color:var(--gold);background:var(--surface2)}
+.pat svg{width:100%;height:86px}
+.pat .pn{font-size:13.5px;font-weight:700;margin-top:4px}
+.measure{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.measure .m{flex:1 1 130px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.measure .m .k{font-size:12px;color:var(--muted);font-weight:700}
+.measure .m .v{font-size:16.5px;font-weight:800;margin-top:2px}
+footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-height:1.9}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="moon">🌙</div>
+    <h1>占い鑑定</h1>
+    <p>姓名判断 ・ 生年月日 ・ 相性 ・ 手相 ・ 人相</p>
+  </header>
+
+  <div class="depthbar">
+    <span>鑑定の細かさ</span>
+    <div class="seg" id="depthSeg">
+      <button type="button" data-depth="brief">大雑把</button>
+      <button type="button" data-depth="detail" class="on">細かく</button>
+    </div>
+  </div>
+
+  <nav id="tabs">
+    <button type="button" data-tab="sogo" class="on">総合鑑定</button>
+    <button type="button" data-tab="aisho">相性</button>
+    <button type="button" data-tab="teso">手相</button>
+    <button type="button" data-tab="ninso">人相</button>
+  </nav>
+
+  <!-- 総合鑑定 -->
+  <section class="tab show" id="tab-sogo">
+    <div class="card">
+      <h2>あなたを鑑定</h2>
+      <p class="small">名前と生年月日から、姓名判断・星座・干支・数秘術をまとめて鑑定します。</p>
+      <div class="row2">
+        <div>
+          <label class="flabel">名字（姓）</label>
+          <input type="text" id="inSei" placeholder="例：山田" autocomplete="off">
+        </div>
+        <div>
+          <label class="flabel">名前（名）</label>
+          <input type="text" id="inMei" placeholder="例：花子" autocomplete="off">
+        </div>
+      </div>
+      <div class="chars hidden" id="charEditor"></div>
+      <p class="small hidden" id="charNote">画数が分からない字は、タップして画数を入れてください（自動で数えた画数も直せます）。</p>
+      <div class="row2">
+        <div>
+          <label class="flabel">生年月日</label>
+          <input type="date" id="inBirth" min="1920-01-01" max="2100-12-31">
+        </div>
+        <div>
+          <label class="flabel">血液型（任意）</label>
+          <select id="inBlood">
+            <option value="">選ばない</option>
+            <option value="A">A型</option>
+            <option value="B">B型</option>
+            <option value="O">O型</option>
+            <option value="AB">AB型</option>
+          </select>
+        </div>
+      </div>
+      <button class="go" id="btnSogo" type="button">鑑定する</button>
+    </div>
+    <div class="result" id="resSogo"></div>
+  </section>
+
+  <!-- 相性 -->
+  <section class="tab" id="tab-aisho">
+    <div class="card">
+      <h2>二人の相性</h2>
+      <p class="small">名前の画数・星座・数秘から、二人の相性を鑑定します。</p>
+      <h3>一人目</h3>
+      <div class="row2">
+        <div>
+          <label class="flabel">名字（姓）</label>
+          <input type="text" id="inSei1" placeholder="例：山田" autocomplete="off">
+        </div>
+        <div>
+          <label class="flabel">名前（名）</label>
+          <input type="text" id="inMei1" placeholder="例：太郎" autocomplete="off">
+        </div>
+      </div>
+      <label class="flabel">生年月日</label>
+      <input type="date" id="inBirth1" min="1920-01-01" max="2100-12-31">
+      <h3>二人目</h3>
+      <div class="row2">
+        <div>
+          <label class="flabel">名字（姓）</label>
+          <input type="text" id="inSei2" placeholder="例：佐藤" autocomplete="off">
+        </div>
+        <div>
+          <label class="flabel">名前（名）</label>
+          <input type="text" id="inMei2" placeholder="例：花子" autocomplete="off">
+        </div>
+      </div>
+      <label class="flabel">生年月日</label>
+      <input type="date" id="inBirth2" min="1920-01-01" max="2100-12-31">
+      <button class="go" id="btnAisho" type="button">相性を鑑定する</button>
+    </div>
+    <div class="result" id="resAisho"></div>
+  </section>
+
+  <!-- 手相 -->
+  <section class="tab" id="tab-teso">
+    <div class="card">
+      <h2>手相鑑定</h2>
+      <p class="small">手のひらの写真から、3本の線を写真そのものから自動で読み取って鑑定します。見本から線を選ぶ必要はありません。写真はスマホの中だけで処理され、外に送られることはありません。</p>
+      <label class="flabel">どちらの手ですか</label>
+      <select id="inHandSide">
+        <option value="right">右手</option>
+        <option value="left">左手</option>
+      </select>
+      <label class="flabel">利き手ですか</label>
+      <select id="inHandDom">
+        <option value="yes">利き手</option>
+        <option value="no">利き手じゃない</option>
+      </select>
+      <div class="photoin">
+        <label class="plabel" for="inHandPhoto">📷 手のひらの写真を選ぶ</label>
+        <input type="file" id="inHandPhoto" accept="image/*">
+        <div class="small">明るい場所で、手のひらをまっすぐ開いて、ピントを合わせて撮ってください。</div>
+        <div id="handPreview"></div>
+        <div class="status" id="handStatus"></div>
+      </div>
+      <div id="handMeasure"></div>
+      <button class="go hidden" id="btnTeso" type="button">手相を鑑定する</button>
+    </div>
+    <div class="result" id="resTeso"></div>
+  </section>
+
+  <!-- 人相 -->
+  <section class="tab" id="tab-ninso">
+    <div class="card">
+      <h2>人相鑑定</h2>
+      <p class="small">顔写真から、顔の形とパーツのバランスを測って鑑定します。写真はスマホの中だけで処理され、外に送られることはありません。</p>
+      <div class="photoin">
+        <label class="plabel" for="inFacePhoto">📷 顔写真を選ぶ</label>
+        <input type="file" id="inFacePhoto" accept="image/*">
+        <div class="small">正面を向いて、顔全体が入るように撮ってください。</div>
+        <div id="facePreview"></div>
+        <div class="status" id="faceStatus"></div>
+      </div>
+      <div id="faceMeasure"></div>
+      <button class="go hidden" id="btnNinso" type="button">人相を鑑定する</button>
+    </div>
+    <div class="result" id="resNinso"></div>
+  </section>
+
+  <footer>
+    画数は康熙字典に基づく一般的な数え方で、流派により異なることがあります。<br>
+    占いは楽しみながら、毎日を前向きに過ごすヒントにしてください。
+  </footer>
+</div>
+<script>
+"use strict";
+/* ============ 共通 ============ */
+let DEPTH = "detail"; // "detail" 細かく / "brief" 大雑把
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.querySelectorAll("#depthSeg button").forEach(b => {
+  b.addEventListener("click", () => {
+    DEPTH = b.getAttribute("data-depth");
+    document.querySelectorAll("#depthSeg button").forEach(x => x.classList.toggle("on", x === b));
+    if (lastSogo) renderSogo();
+    if (lastAisho) renderAisho();
+    if (lastTeso) renderTeso();
+    if (lastNinso) renderNinso();
+  });
+});
+document.querySelectorAll("#tabs button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("show", s.id === "tab-" + b.getAttribute("data-tab")));
+    window.scrollTo(0, 0);
+  });
+});
+function stars(n){ return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+function seededRand(seed){ let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+</script>
+<script>
+"use strict";
+/* 漢字の画数（姓名判断用・一般的な数え方） */
+const STROKES = {
+"一":1,"乙":1,
+"丁":2,"七":2,"九":2,"人":2,"八":2,"入":2,"十":2,"刀":2,"力":2,"乃":2,"二":2,
+"三":3,"山":3,"川":3,"大":3,"小":3,"女":3,"子":3,"口":3,"土":3,"夕":3,"久":3,"千":3,"工":3,"己":3,"才":3,"万":3,"上":3,"下":3,"丸":3,"弓":3,"干":3,"凡":3,"丈":3,"与":3,"乞":3,"也":3,
+"中":4,"天":4,"木":4,"水":4,"火":4,"日":4,"月":4,"心":4,"手":4,"文":4,"王":4,"犬":4,"牛":4,"父":4,"片":4,"仁":4,"今":4,"元":4,"公":4,"内":4,"分":4,"太":4,"夫":4,"少":4,"尺":4,"戸":4,"方":4,"止":4,"毛":4,"氏":4,"比":4,"友":4,"反":4,"介":4,"丹":4,"井":4,"五":4,"六":4,"化":4,"午":4,"斤":4,"斗":4,"欠":4,"幻":4,"予":4,"不":4,"允":4,"仏":4,
+"主":5,"本":5,"田":5,"白":5,"目":5,"立":5,"生":5,"用":5,"矢":5,"石":5,"世":5,"丘":5,"丙":5,"仙":5,"代":5,"令":5,"仕":5,"他":5,"付":5,"古":5,"右":5,"史":5,"司":5,"可":5,"台":5,"央":5,"失":5,"末":5,"未":5,"札":5,"示":5,"礼":5,"申":5,"甲":5,"由":5,"甘":5,"左":5,"玉":5,"玄":5,"瓦":5,"平":5,"正":5,"民":5,"永":5,"弘":5,"出":5,"冬":5,"包":5,"北":5,"半":5,"布":5,"市":5,"母":5,"以":5,"芝":5,
+"安":6,"宇":6,"守":6,"宅":6,"年":6,"早":6,"百":6,"竹":6,"米":6,"糸":6,"羽":6,"考":6,"老":6,"至":6,"自":6,"色":6,"行":6,"衣":6,"西":6,"有":6,"光":6,"共":6,"同":6,"合":6,"名":6,"吉":6,"向":6,"吏":6,"因":6,"団":6,"在":6,"地":6,"壮":6,"帆":6,"希":6,"庄":6,"式":6,"当":6,"成":6,"旬":6,"旭":6,"曲":6,"朱":6,"朴":6,"次":6,"池":6,"江":6,"汗":6,"気":6,"羊":6,"耳":6,"肉":6,"舟":6,"凪":6,
+"佐":7,"佑":7,"体":7,"何":7,"余":7,"作":7,"助":7,"努":7,"孝":7,"完":7,"宋":7,"宏":7,"局":7,"尾":7,"岐":7,"我":7,"戒":7,"杉":7,"李":7,"杏":7,"材":7,"村":7,"来":7,"求":7,"決":7,"汽":7,"沈":7,"沖":7,"沙":7,"良":7,"芳":7,"花":7,"見":7,"言":7,"谷":7,"豆":7,"赤":7,"足":7,"車":7,"辰":7,"近":7,"里":7,"町":7,"男":7,"弟":7,"形":7,"忍":7,"志":7,
+"佳":8,"依":8,"使":8,"侑":8,"和":8,"周":8,"呼":8,"命":8,"固":8,"坂":8,"坪":8,"垂":8,"夜":8,"奇":8,"奈":8,"奉":8,"奔":8,"姉":8,"始":8,"姓":8,"委":8,"季":8,"孟":8,"宗":8,"官":8,"宙":8,"定":8,"宜":8,"尚":8,"居":8,"屈":8,"岡":8,"岩":8,"岸":8,"幸":8,"店":8,"府":8,"底":8,"延":8,"弦":8,"往":8,"径":8,"彼":8,"忠":8,"快":8,"性":8,"怪":8,"房":8,"所":8,"承":8,"技":8,"拍":8,"招":8,"放":8,"明":8,"易":8,"昔":8,"昇":8,"昆":8,"昂":8,"服":8,"林":8,"松":8,"板":8,"杯":8,"析":8,"枕":8,"泣":8,"波":8,"泥":8,"注":8,"油":8,"治":8,"沼":8,"沿":8,"泊":8,"法":8,"泡":8,"炎":8,"物":8,"知":8,"直":8,"空":8,"苗":8,"英":8,"若":8,"苦":8,"茂":8,"苅":8,"京":8,"享":8,"青":8,
+"保":9,"信":9,"修":9,"俐":9,"俣":9,"俊":9,"亮":9,"南":9,"厚":9,"原":9,"哀":9,"姿":9,"姻":9,"客":9,"宣":9,"室":9,"宮":9,"宰":9,"害":9,"宴":9,"家":9,"宸":9,"容":9,"宥":9,"恒":9,"星":9,"春":9,"映":9,"昭":9,"是":9,"柱":9,"柏":9,"柑":9,"柚":9,"柴":9,"柳":9,"柔":9,"柊":9,"柿":9,"栄":9,"美":9,"香":9,"風":9,"飛":9,"食":9,"首":9,"紀":9,"虹":9,"紘":9,
+"恵":10,"恭":10,"桃":10,"桐":10,"桑":10,"桔":10,"梅":10,"桜":10,"株":10,"根":10,"格":10,"栽":10,"軒":10,"朗":10,"朔":10,"夏":10,"翁":10,"悟":10,"悦":10,"哲":10,"倫":10,"倖":10,"倉":10,"純":10,"紗":10,"素":10,"剛":10,"勉":10,"唐":10,
+"梓":11,"梢":11,"梛":11,"梯":11,"械":11,"梶":11,"梨":11,"爽":11,"球":11,"理":11,"悠":11,"患":11,"情":11,"惇":11,"惣":11,"康":11,"庸":11,"庵":11,"彩":11,"彪":11,"彬":11,"啓":11,"唯":11,"国":11,"埜":11,"域":11,"基":11,"堀":11,"堂":11,"執":11,"章":11,"笙":11,"笛":11,"第":11,"符":11,"粒":11,"紬":11,"紺":11,"細":11,"組":11,"経":11,"終":11,"鳥":11,"鹿":11,"麻":11,"黄":11,"淳":11,"深":11,"混":11,"清":11,"渉":11,"渚":11,"済":11,"涼":11,"渓":11,"將":11,
+"翔":12,"結":12,"給":12,"絢":12,"絡":12,"紫":12,"晶":12,"景":12,"晴":12,"智":12,"暁":12,"朝":12,"期":12,"棋":12,"棟":12,"森":12,"葵":12,"萩":12,"葛":12,"貴":12,"賀":12,"資":12,"超":12,"雅":12,"雄":12,"集":12,"雲":12,"敦":12,"博":12,"善":12,"喜":12,"喬":12,"創":12,"順":12,"須":12,"勝":12,"登":12,"発":12,"椛":12,
+"楓":13,"楠":13,"楡":13,"椿":13,"楊":13,"楢":13,"督":13,"損":13,"搬":13,"搭":13,"摂":13,"新":13,"数":13,"幹":13,"盟":13,"愛":13,"感":13,"想":13,"意":13,"慎":13,"誠":13,
+"彰":14,"嘉":14,"静":14,"徳":14,"慈":14,"歌":14,"旗":14,"榎":14,"榛":14,"榕":14,"榮":14,"銀":14,"銅":14,"語":14,"読":14,"豪":14,"鳴":14,"鳳":14,"颯":14,"樋":14,"壽":14,"實":14,
+"凛":15,"慶":15,"慧":15,"憂":15,"廣":15,"範":15,"緒":15,"練":15,"線":15,
+"樺":16,"樹":16,"樽":16,"橋":16,"機":16,"儒":16,"憶":16,"憲":16,"操":16,"靜":16,"薫":16,"頼":16,"錦":16,"録":16,"龍":16,"龜":16,
+"澤":17,"環":17,"優":17,"磯":17,"謙":17,"鍵":17,"霜":17,"霞":17,
+"曜":18,"藤":18,"藍":18,"観":18,"騎":18,
+"蘭":19,"麒":19,"麗":19,
+"響":20,"讓":20,"寶":20,
+"櫻":21,"鶴":21
+,"郎":9,"彦":9,"巳":3,"卯":5,"寅":11,"丑":4,"亥":6,"戌":7,"酉":7,"叶":5,"庄":6
+};
+Object.assign(STROKES, {"鈴":13,"辺":5,"斎":11,"阿":8,"部":11,"前":9,"後":9,"嵐":12,"浦":10,"遠":13,"福":13,"金":8,"野":11,"酒":10,"高":10,"横":15,"武":8,"菊":11,"蓮":13,"陽":12,"湊":12,"碧":14,"紡":10,"律":9,"奏":9,"蒼":13,"芽":8,"苺":15,"姫":10,"亜":8,"弥":8,"昌":8,"旺":8,"晃":10,"健":11,"功":5,"務":11,"拓":8,"敏":11,"怜":9,"玲":9,"瑠":14,"璃":15,"瑛":12,"瑞":13,"珠":10,"琴":12,"詩":13,"織":18,"絵":12,"寧":14,"芹":7,"芙":7,"莉":10,"萌":11,"菜":11,"華":10,"蔵":15});
+Object.assign(STROKES, {"伊":6,"渡":12,"加":5,"崎":11,"島":10,"長":8});
+</script>
+<script>
+"use strict";
+/* ============ 画数の吉凶（81数理） ============ */
+const DAIKICHI = [1,3,5,6,7,8,11,13,15,16,17,18,21,23,24,25,29,31,32,33,35,37,39,41,45,47,48,52,57,61,63,65,67,68,81];
+const KICHI = [26,27,30,38,42,51,58,71,73,75,77,78];
+const HANKICHI = [36,40,49,55,80];
+function fortuneOf(n){
+  const m = ((n - 1) % 80) + 1;
+  if (DAIKICHI.includes(m)) return { label: "大吉", cls: "f-daikichi", score: 5 };
+  if (KICHI.includes(m)) return { label: "吉", cls: "f-kichi", score: 4 };
+  if (HANKICHI.includes(m)) return { label: "半吉", cls: "f-hankichi", score: 3 };
+  return { label: "凶", cls: "f-kyo", score: 1 };
+}
+const GOKAKU_META = [
+  { key: "ten", name: "天格", desc: "家系や先祖から受け継ぐ土台の運。自分では変えにくい、生まれ持った環境を表します。" },
+  { key: "jin", name: "人格", desc: "名前の中心で、性格と人生の主運を表します。中年期までの運勢や、仕事・家庭の方向性を左右します。" },
+  { key: "chi", name: "地格", desc: "若い頃の運勢、基礎体力や家庭運を表します。人生の土台作りの時期に関わります。" },
+  { key: "gai", name: "外格", desc: "人間関係や社会での顔、対人運を表します。周囲との関わり方や援助運に影響します。" },
+  { key: "so", name: "総格", desc: "人生全体をまとめた運。晩年の運勢や、人生の到達点に関わります。" },
+];
+const TIER_COMMENT = {
+  5: "とても良い運を持っています。この格の力を素直に伸ばすことで、運気がさらに開けます。",
+  4: "良い運の流れがあります。努力が実を結びやすい配置です。",
+  3: "まずまずの運です。焦らず一歩ずつ進めることで、安定した結果につながります。",
+  1: "この面では苦労が出やすい配置です。ただし、意識して補うことで十分に乗り越えられます。無理をせず、助けを借りることも大切です。",
+};
+/* ============ 星座 ============ */
+const ZODIAC = [
+  { name: "牡羊座", period: "3/21〜4/19", el: "火", brief: "情熱的で行動力があり、思い立ったらすぐ動くタイプ。", detail: "新しいことに飛び込む勇気があり、周囲を引っ張る力があります。勢いがある分、途中で飽きやすい面も。最後までやり切る習慣をつけると、大きな成果につながります。" },
+  { name: "牡牛座", period: "4/20〜5/20", el: "地", brief: "穏やかで堅実。自分のペースを大切にする努力家。", detail: "五感が豊かで、美味しいものや心地よい空間に幸せを感じます。一度決めたことは粘り強く続けられるのが強み。変化は苦手でも、積み上げた実績は確かな財産になります。" },
+  { name: "双子座", period: "5/21〜6/21", el: "風", brief: "好奇心旺盛で頭の回転が速く、話題が豊富なタイプ。", detail: "情報収集とコミュニケーションが得意で、場の空気を明るくします。興味が移り変わりやすいので、優先順位を決めると力が分散しません。人との縁が運を運んできます。" },
+  { name: "蟹座", period: "6/22〜7/22", el: "水", brief: "情に厚く、身内や仲間を大切にする心優しいタイプ。", detail: "共感力が高く、人の気持ちを察するのが上手です。安心できる居場所があると力を発揮します。感情に流されすぎないよう、時には距離を置いて冷静に見ることも大切です。" },
+  { name: "獅子座", period: "7/23〜8/22", el: "火", brief: "明るく華やかで、自然と中心に立つ存在感のあるタイプ。", detail: "自信と表現力があり、人を楽しませることが得意です。プライドが高い分、認められると大きく伸びます。裏方の努力も惜しまない姿勢が、信頼をさらに厚くします。" },
+  { name: "乙女座", period: "8/23〜9/22", el: "地", brief: "几帳面で分析力が高く、細部まで気を配れるタイプ。", detail: "物事を整え、改善していく力に優れています。完璧を求めすぎて疲れてしまうこともあるので、七割できたら良しとする余裕が運気を保ちます。健康管理が得意分野です。" },
+  { name: "天秤座", period: "9/23〜10/23", el: "風", brief: "バランス感覚に優れ、洗練された雰囲気を持つタイプ。", detail: "人との調和を大切にし、場を穏やかにまとめる力があります。決断に迷いやすい面もありますが、美意識と公平さが人間関係の財産になります。パートナー運に恵まれやすい配置です。" },
+  { name: "蠍座", period: "10/24〜11/22", el: "水", brief: "一途で集中力が高く、深く物事を掘り下げるタイプ。", detail: "一度心を許した相手には深い愛情を注ぎます。洞察力が鋭く、本質を見抜く目があります。秘密主義な面もありますが、その集中力が専門分野での大きな成功を呼びます。" },
+  { name: "射手座", period: "11/23〜12/21", el: "火", brief: "自由を愛し、冒険心と向上心にあふれるタイプ。", detail: "広い世界に興味を持ち、学ぶことや旅することが力になります。楽観的で切り替えが早いのが強み。約束や締め切りを守る意識を持つと、自由と信頼の両方が手に入ります。" },
+  { name: "山羊座", period: "12/22〜1/19", el: "地", brief: "真面目で忍耐強く、着実に目標へ進むタイプ。", detail: "計画性と責任感があり、社会的な成功を掴みやすい配置です。努力を表に出さない奥ゆかしさがありますが、成果は必ず積み上がります。休むことも仕事のうちと考える余裕が大切です。" },
+  { name: "水瓶座", period: "1/20〜2/18", el: "風", brief: "独創的で個性豊か。自分の考えを大切にするタイプ。", detail: "常識にとらわれない発想力があり、時代の先を読む目を持ちます。人との距離感は独特ですが、その個性こそが魅力。仲間との横のつながりが、思わぬチャンスを運んできます。" },
+  { name: "魚座", period: "2/19〜3/20", el: "水", brief: "感受性が豊かで優しく、想像力にあふれるタイプ。", detail: "人の痛みが分かる共感力と、芸術的な感性を持ちます。優しさゆえに断るのが苦手な面も。自分の境界線を大切にすることで、その優しさが長く周囲を照らし続けます。" },
+];
+function zodiacOf(month, day){
+  const t = month * 100 + day;
+  const table = [[120,"山羊座"],[219,"水瓶座"],[321,"魚座"],[420,"牡羊座"],[521,"牡牛座"],[622,"双子座"],[723,"蟹座"],[823,"獅子座"],[923,"乙女座"],[1024,"天秤座"],[1123,"蠍座"],[1222,"射手座"],[1232,"山羊座"]];
+  for (let i = 0; i < table.length; i++){ if (t < table[i][0]) return ZODIAC.find(z => z.name === table[i][1]); }
+  return ZODIAC[9];
+}
+/* ============ 干支 ============ */
+const ETO = [
+  { name: "子（ねずみ）", brief: "機転が利き、蓄える力と適応力に優れます。" },
+  { name: "丑（うし）", brief: "粘り強く誠実。コツコツ積み上げる努力家です。" },
+  { name: "寅（とら）", brief: "決断力と度胸があり、正義感の強いタイプです。" },
+  { name: "卯（うさぎ）", brief: "穏やかで愛嬌があり、争いを避ける平和主義者です。" },
+  { name: "辰（たつ）", brief: "エネルギッシュで野心的。大きな夢を追うタイプです。" },
+  { name: "巳（へび）", brief: "知恵があり情熱的。集中すると大きな力を発揮します。" },
+  { name: "午（うま）", brief: "明るく活動的。自由を愛する行動派です。" },
+  { name: "未（ひつじ）", brief: "穏やかで協調性があり、人の和を大切にします。" },
+  { name: "申（さる）", brief: "器用で機知に富み、臨機応変に対応できるタイプです。" },
+  { name: "酉（とり）", brief: "几帳面で先見の明があり、計画的に動けます。" },
+  { name: "戌（いぬ）", brief: "誠実で義理堅く、仲間からの信頼が厚いタイプです。" },
+  { name: "亥（いのしし）", brief: "まっすぐで情に厚く、猪突猛進のパワーがあります。" },
+];
+function etoOf(year){ return ETO[(year - 4) % 12]; }
+/* ============ 数秘術（ライフパスナンバー） ============ */
+const LIFEPATH = {
+  1: { title: "開拓者", brief: "独立心が強く、自分の力で道を切り開くリーダータイプ。", detail: "始める力と決断力に恵まれています。人に頼らず自分の判断で進める環境でこそ輝きます。自立心が強すぎて孤立しないよう、周囲への感謝を言葉にすることが運気を保つ鍵です。", work: "起業や新しいプロジェクトの立ち上げに向きます。指示待ちではなく、自分で決められる立場で力を発揮します。", love: "情熱的で一途。相手を引っ張る魅力がありますが、ペースを合わせる思いやりが長続きの秘訣です。", money: "稼ぐ力は強いタイプ。衝動的な大きな買い物だけ注意すれば、資産は着実に増えていきます。" },
+  2: { title: "調和の人", brief: "協調性と共感力に優れ、人と人の間をつなぐタイプ。", detail: "相手の気持ちを察する力が高く、サポート役として欠かせない存在です。自分の意見を抑えすぎる面があるので、小さな希望でも口に出す練習をすると関係がさらに良くなります。", work: "調整役や相談役、チームの潤滑油として力を発揮します。人の話を聞く仕事にも向いています。", love: "優しく献身的で、穏やかな恋愛を好みます。相手に合わせすぎず、自分の気持ちも大切にしてください。", money: "堅実な管理が得意。パートナーや信頼できる人と協力すると、金運が安定します。" },
+  3: { title: "表現者", brief: "明るく創造的で、周囲を楽しませるムードメーカー。", detail: "言葉や表現のセンスに恵まれ、人が集まる場所で輝きます。気分に波があるので、やる気が出ない日は無理をしない割り切りが大切。楽しむ心がそのまま運気を引き寄せます。", work: "企画、接客、発信など、人を楽しませる仕事が天職。アイデアを形にする環境で伸びます。", love: "恋愛は明るくオープン。楽しい時間を共有できる相手と相性が良く、笑いの絶えない関係を築けます。", money: "お金は楽しむために使うタイプ。使いすぎに注意しつつ、経験への投資は将来につながります。" },
+  4: { title: "堅実な築き手", brief: "真面目で計画的。コツコツと信頼を積み上げるタイプ。", detail: "ルールと秩序を大切にし、約束を守る誠実さが最大の武器です。変化や冒険は苦手でも、地道な努力は必ず評価されます。時には予定外の楽しみに乗ってみると、新しい運が開けます。", work: "正確さが求められる仕事や、長期プロジェクトで真価を発揮。資格や技術の積み上げも向いています。", love: "誠実で一途な恋愛観。派手さはなくても、安心感のある関係を長く育てていけます。", money: "貯蓄上手で金運は安定型。計画的な資産作りが得意で、老後まで安心の設計ができます。" },
+  5: { title: "自由な冒険者", brief: "好奇心と行動力のかたまり。変化を楽しむタイプ。", detail: "新しい場所、新しい人、新しい経験がエネルギーの源です。束縛を嫌い、自由な環境でこそ才能が伸びます。飽きっぽさを補うために、目標を小さく区切る工夫が効果的です。", work: "営業、旅行業、メディアなど動きの多い仕事が向きます。変化のない環境では力を持て余します。", love: "刺激的で楽しい恋愛を求めるタイプ。自由を尊重し合える相手となら長く続きます。", money: "収入の波は大きめ。入ったときに一部を自動で貯める仕組みを作ると安心です。" },
+  6: { title: "愛情の守り手", brief: "面倒見が良く、家族や仲間を守る温かいタイプ。", detail: "人を育て、支えることに喜びを感じます。責任感が強く頼られやすい分、抱え込みすぎに注意。自分のための時間を先に確保することが、心の余裕と運気を保ちます。", work: "教育、医療、福祉、接客など人を支える仕事が天職。職場の雰囲気作りも得意です。", love: "深い愛情で相手を包むタイプ。家庭的で、結婚後も良好な関係を築きやすい配置です。", money: "家族や人のために使うお金が多いタイプ。自分の将来への備えも同じくらい大切にしてください。" },
+  7: { title: "探求者", brief: "知的で洞察力が鋭く、一人の時間も大切にするタイプ。", detail: "物事の本質を見抜く目を持ち、専門分野を深く掘り下げる力があります。考えすぎて動けなくなることもあるので、七割分かったら行動に移す意識が開運の鍵です。", work: "研究、専門職、分析など、一つの道を極める仕事が向きます。静かな環境で集中力が増します。", love: "心のつながりを重視するタイプ。時間をかけて信頼を育てる、深い関係を築けます。", money: "お金への執着は薄めですが、知識への投資が将来の収入につながるタイプです。" },
+  8: { title: "実力の達成者", brief: "パワフルで現実的。成果と豊かさを手にするタイプ。", detail: "目標を設定して達成する力、組織を動かす力に恵まれています。お金や成功と縁の深い数字です。頑張りすぎて体を壊さないよう、休養も計画に入れることが大切です。", work: "経営、管理職、金融など、数字と成果に向き合う仕事で力を発揮します。責任ある立場が似合います。", love: "情熱的で頼りがいのあるタイプ。仕事と恋愛のバランスを取ることが、関係を長続きさせます。", money: "金運は強め。稼ぐ力と回す力があります。大きな投資は慎重に、専門家の意見も取り入れてください。" },
+  9: { title: "博愛の賢者", brief: "包容力があり、人のために尽くす深い優しさのタイプ。", detail: "幅広い視野と共感力を持ち、多くの人の気持ちが分かります。理想が高い分、現実との間で悩むことも。手放す勇気を持つことで、新しい運気が入ってきます。", work: "福祉、教育、芸術、国際的な仕事など、人の役に立つ分野で輝きます。経験の幅が財産です。", love: "深く大きな愛情を持つタイプ。相手の全てを受け止める包容力が、強い絆を生みます。", money: "お金は循環させるものと考えるタイプ。人への投資や学びへの出費が、巡って戻ってきます。" },
+  11: { title: "直感のメッセンジャー", brief: "鋭い直感と感受性を持つ、マスターナンバーの持ち主。", detail: "理屈では説明できないひらめきや、人を感動させる言葉の力があります。感受性が強い分、疲れやすいので、静かな回復時間を持つことが大切です。直感を信じて動くと良い縁に恵まれます。", work: "カウンセリング、創作、発信など、感性と直感を活かす仕事が向きます。人に影響を与える存在です。", love: "心の共鳴を大切にするタイプ。出会った瞬間に分かるような、深い絆の恋愛に縁があります。", money: "直感が冴える時期は金運も上昇。ただし感情での大きな出費にはブレーキをかけてください。" },
+  22: { title: "大きな夢の実現者", brief: "大きなビジョンを現実にする力を持つ、マスターナンバー。", detail: "理想と実行力を兼ね備え、社会に残るような大きな仕事に縁があります。プレッシャーも大きい分、一人で抱えず仲間と分担することが成功の鍵。小さな達成を積むことで、大きな夢に届きます。", work: "大規模なプロジェクトや組織作り、社会に影響する仕事に向きます。長期視点の計画が強みです。", love: "人生のパートナーと共に成長する関係を築けます。互いの夢を応援し合える相手が最良です。", money: "大きなお金を動かす可能性を持つ数字。堅実な管理役と組むことで、金運が安定します。" },
+};
+function lifepathOf(y, m, d){
+  let s = String(y) + String(m).padStart(2, "0") + String(d).padStart(2, "0");
+  let n = s.split("").reduce((a, c) => a + Number(c), 0);
+  while (n > 9 && n !== 11 && n !== 22) n = String(n).split("").reduce((a, c) => a + Number(c), 0);
+  return n;
+}
+/* ============ 血液型 ============ */
+const BLOOD = {
+  A: "几帳面で気配り上手。周囲との調和を大切にする、真面目な努力家タイプです。",
+  B: "マイペースで好奇心旺盛。好きなことにはとことん集中する、自由な発想の持ち主です。",
+  O: "明るく大らかで、目標に向かってまっすぐ進むリーダータイプ。仲間思いな一面もあります。",
+  AB: "合理的でクールな感性派。独自の世界観を持ち、二面性の魅力があるタイプです。",
+};
+const LUCKY_COLORS = ["金色", "深い紫", "藍色", "えんじ色", "若草色", "山吹色", "銀色", "桃色", "水色", "茶色"];
+const LUCKY_ITEMS = ["手帳", "ハンカチ", "鍵", "時計", "観葉植物", "本", "水晶", "鏡", "扇子", "万年筆", "お守り", "花"];
+const MARRIAGE_BY_LP = {
+  1: "結婚は人生の大きな転機に。対等なパートナーシップを築ける相手と、長く安定した家庭を持ちやすい配置です。",
+  2: "穏やかで思いやりのある家庭を築くタイプ。結婚によって心の安定と運気の底上げが期待できます。",
+  3: "明るく楽しい家庭運。笑いの絶えない家庭を築けます。結婚後も自分の楽しみを持つことが円満の秘訣です。",
+  4: "堅実な家庭運。結婚を機に生活の土台が固まり、金運も安定していくタイプです。",
+  5: "結婚後も自由な時間を尊重し合える関係が理想。共に新しい経験を楽しめる相手と好相性です。",
+  6: "家庭を大切にする愛情深いタイプ。結婚運は良好で、家族に恵まれる配置です。",
+  7: "心の深い理解者と結ばれる配置。結婚は焦らず、信頼を育ててからが好相性です。",
+  8: "結婚によって社会的・経済的に伸びるタイプ。共に目標を持てる相手と実り多い家庭を築けます。",
+  9: "包容力で家庭を包むタイプ。年齢差や国際的な縁など、幅広い出会いに可能性があります。",
+  11: "直感で「この人」と分かる出会いに縁があります。心の共鳴を大切にした結婚が幸せを呼びます。",
+  22: "人生の大きな目標を共に追える相手と結ばれやすい配置。結婚が人生の飛躍のきっかけになります。",
+};
+const YEAR_TEXTS = [
+  "今年は新しいことを始めるのに良い年です。迷っていた計画を動かし始めると、追い風が吹きます。",
+  "今年は土台を固める年です。学びや準備に時間を使うほど、来年以降の伸びが大きくなります。",
+  "今年は人との縁が広がる年です。誘いには前向きに応じてみると、思わぬチャンスにつながります。",
+  "今年は見直しと整理の年です。不要なものを手放すことで、本当に大切なものに力を使えます。",
+  "今年は成果が出やすい年です。これまで積み上げてきたことが評価される場面が増えそうです。",
+  "今年は変化の年です。環境が変わっても柔軟に対応することで、新しい自分の強みが見つかります。",
+];
+const LUCKY_ACTIONS = ["朝の散歩", "部屋の模様替え", "久しぶりの友人への連絡", "新しい本を読むこと", "持ち物の整理", "神社への参拝", "手書きのメモ", "早寝早起き"];
+
+/* ============ 画数の解決と編集 ============ */
+let strokeOverrides = {};
+function resolveStroke(ch, prev){
+  if (ch === "々") return prev || null;
+  if (strokeOverrides[ch]) return strokeOverrides[ch];
+  return STROKES[ch] || null;
+}
+function resolveName(str){
+  const out = []; let prev = null;
+  for (const ch of str){
+    const v = resolveStroke(ch, prev);
+    out.push({ ch, v });
+    if (v) prev = v;
+  }
+  return out;
+}
+function refreshCharEditor(){
+  const sei = $("inSei").value.trim(), mei = $("inMei").value.trim();
+  const box = $("charEditor"), note = $("charNote");
+  const chars = [...resolveName(sei), ...resolveName(mei)];
+  if (!chars.length){ box.classList.add("hidden"); note.classList.add("hidden"); return; }
+  box.innerHTML = chars.map((c, i) =>
+    `<span class="ch${c.v ? "" : " unknown"}"><b>${esc(c.ch)}</b><input type="number" min="1" max="40" data-ch="${esc(c.ch)}" value="${c.v || ""}" placeholder="?">画</span>`
+  ).join("");
+  box.classList.remove("hidden"); note.classList.remove("hidden");
+  box.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const v = parseInt(inp.value, 10);
+      if (v >= 1 && v <= 60) strokeOverrides[inp.getAttribute("data-ch")] = v;
+      refreshCharEditor();
+    });
+  });
+}
+$("inSei").addEventListener("input", refreshCharEditor);
+$("inMei").addEventListener("input", refreshCharEditor);
+
+/* ============ 五格の計算 ============ */
+function computeGokaku(seiArr, meiArr){
+  const S = seiArr.map(c => c.v), M = meiArr.map(c => c.v);
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const ten = sum(S) + (S.length === 1 ? 1 : 0);
+  const jin = S[S.length - 1] + M[0];
+  const chi = sum(M) + (M.length === 1 ? 1 : 0);
+  const gai = (S.length > 1 ? sum(S) - S[S.length - 1] : 1) + (M.length > 1 ? sum(M) - M[0] : 1);
+  const so = sum(S) + sum(M);
+  const nums = { ten, jin, chi, gai, so };
+  return GOKAKU_META.map(m => ({ ...m, num: nums[m.key], f: fortuneOf(nums[m.key]) }));
+}
+function shortText(t){ const i = t.indexOf("。"); return i >= 0 ? t.slice(0, i + 1) : t; }
+
+/* ============ 総合鑑定 ============ */
+let lastSogo = null;
+$("btnSogo").addEventListener("click", () => {
+  const sei = $("inSei").value.trim(), mei = $("inMei").value.trim();
+  const birth = $("inBirth").value, blood = $("inBlood").value;
+  if (!sei || !mei){ alert("名字と名前を入れてください。"); return; }
+  if (!birth){ alert("生年月日を選んでください。"); return; }
+  const seiArr = resolveName(sei), meiArr = resolveName(mei);
+  const unknown = [...seiArr, ...meiArr].filter(c => !c.v);
+  if (unknown.length){
+    refreshCharEditor();
+    $("charEditor").scrollIntoView({ behavior: "smooth", block: "center" });
+    alert("画数が分からない字があります。赤い枠の字に画数を入れてから、もう一度鑑定してください。");
+    return;
+  }
+  const [y, mo, d] = birth.split("-").map(Number);
+  const gokaku = computeGokaku(seiArr, meiArr);
+  const lp = lifepathOf(y, mo, d);
+  const zod = zodiacOf(mo, d);
+  const eto = etoOf(y);
+  const w = { ten: .1, jin: .3, chi: .15, gai: .15, so: .3 };
+  let avg = 0; gokaku.forEach(g => { avg += g.f.score * w[g.key]; });
+  const score = Math.round(40 + (avg - 1) / 4 * 59);
+  const today = new Date();
+  const seed = lp * 131 + gokaku[4].num * 17 + today.getFullYear() * 372 + (today.getMonth() + 1) * 31 + today.getDate();
+  const rnd = seededRand(seed);
+  const todayStars = 2 + Math.floor(rnd() * 4);
+  const luckyColor = LUCKY_COLORS[Math.floor(rnd() * LUCKY_COLORS.length)];
+  const luckyItem = LUCKY_ITEMS[Math.floor(rnd() * LUCKY_ITEMS.length)];
+  const yrnd = seededRand(today.getFullYear() * 977 + lp * 31 + gokaku[4].num * 7);
+  const yearStars = 2 + Math.floor(yrnd() * 4);
+  const yearText = YEAR_TEXTS[Math.floor(yrnd() * YEAR_TEXTS.length)];
+  const luckyAction = LUCKY_ACTIONS[Math.floor(yrnd() * LUCKY_ACTIONS.length)];
+  lastSogo = { name: sei + mei, gokaku, lp, zod, eto, blood, score, todayStars, luckyColor, luckyItem, yearStars, yearText, luckyAction, year: today.getFullYear(), birthStr: `${y}年${mo}月${d}日` };
+  renderSogo();
+});
+function rankLabel(score){
+  if (score >= 90) return "大吉運 ― とても良い流れです";
+  if (score >= 75) return "吉運 ― 良い流れに乗っています";
+  if (score >= 60) return "中吉運 ― 安定した運気です";
+  if (score >= 45) return "小吉運 ― これから上向く運気です";
+  return "運気は上昇中 ― 焦らず一歩ずつ";
+}
+function renderSogo(){
+  if (!lastSogo) return;
+  const D = DEPTH === "detail";
+  const s = lastSogo, lp = LIFEPATH[s.lp];
+  const catDefs = [
+    { t: "仕事運", g: s.gokaku[1], txt: lp.work },
+    { t: "恋愛運", g: s.gokaku[3], txt: lp.love },
+    { t: "結婚運", g: s.gokaku[1], txt: MARRIAGE_BY_LP[s.lp] },
+    { t: "金運", g: s.gokaku[4], txt: lp.money },
+    { t: "健康運", g: s.gokaku[2], txt: "地格は基礎体力と若い頃からの運気を表します。" + TIER_COMMENT[s.gokaku[2].f.score] + "規則正しい睡眠と、無理のない運動習慣が運気を底上げします。" },
+    { t: "対人運", g: s.gokaku[3], txt: "外格は人間関係と社会での顔を表します。" + TIER_COMMENT[s.gokaku[3].f.score] + "人との縁は運気の入口です。挨拶と感謝を丁寧にすることが、対人運を底上げします。" },
+    { t: "家庭運", g: s.gokaku[0], txt: "天格は家系から受け継ぐ土台と家庭の基盤を表します。" + TIER_COMMENT[s.gokaku[0].f.score] + "身近な人との時間を大切にすることが、家庭運と全体運の安定につながります。" },
+  ];
+  let h = `<div class="card">
+    <h2>${esc(s.name)} さんの鑑定結果</h2>
+    <p class="small">${s.birthStr}生まれ</p>
+    <div class="scorebox">
+      <div class="score">${s.score}<small> 点</small></div>
+      <div class="rank">${rankLabel(s.score)}</div>
+      <div class="meter"><i style="width:${s.score}%"></i></div>
+    </div>
+    <div class="kv">
+      <div class="item"><div class="k">星座</div><div class="v">${s.zod.name} <small>${s.zod.period}</small></div></div>
+      <div class="item"><div class="k">干支</div><div class="v">${s.eto.name}</div></div>
+      <div class="item"><div class="k">運命数</div><div class="v">${s.lp} <small>${lp.title}</small></div></div>
+      ${s.blood ? `<div class="item"><div class="k">血液型</div><div class="v">${s.blood}型</div></div>` : ""}
+    </div>
+  </div>`;
+  h += `<div class="card"><h2>姓名判断</h2>
+    <table class="gokaku">${s.gokaku.map(g => `<tr><th>${g.name}${D ? `<div class="small" style="font-weight:400">${g.desc}</div>` : ""}</th><td class="num">${g.num}画</td><td class="fortune ${g.f.cls}">${g.f.label}</td></tr>`).join("")}</table>
+    ${D ? s.gokaku.map(g => `<p><b>${g.name}（${g.num}画・${g.f.label}）</b>：${TIER_COMMENT[g.f.score]}</p>`).join("") : ""}
+  </div>`;
+  h += `<div class="card"><h2>あなたの性格</h2>
+    <p>${s.zod.brief}</p>
+    <p>${lp.brief}</p>
+    ${D ? `<p>${s.zod.detail}</p><p>${lp.detail}</p><p>干支は${s.eto.name}。${s.eto.brief}</p>${s.blood ? `<p>${s.blood}型：${BLOOD[s.blood]}</p>` : ""}` : ""}
+  </div>`;
+  h += `<div class="card"><h2>運勢</h2>
+    ${catDefs.map(c => `<div class="cat"><div class="ch"><span class="t">${c.t}</span><span class="stars">${stars(Math.max(2, c.g.f.score))}</span></div><p>${D ? c.txt : shortText(c.txt)}</p></div>`).join("")}
+  </div>`;
+  h += `<div class="card"><h2>${s.year}年の運勢</h2>
+    <div class="cat"><div class="ch"><span class="t">今年の総合</span><span class="stars">${stars(s.yearStars)}</span></div>
+    <p>${D ? s.yearText : shortText(s.yearText)}</p>
+    <p>今年のラッキーアクションは<b>${s.luckyAction}</b>です。</p></div>
+  </div>`;
+  h += `<div class="card"><h2>今日の運勢</h2>
+    <div class="cat"><div class="ch"><span class="t">総合</span><span class="stars">${stars(s.todayStars)}</span></div>
+    <p>${D ? "ラッキーカラーは" : "ラッキーカラー："}<b>${s.luckyColor}</b>、ラッキーアイテムは<b>${s.luckyItem}</b>です。${D ? "今日は小さなことでも「やってみる」姿勢が運を呼びます。気になっていた連絡や片付けを一つ片付けると、流れが良くなります。" : ""}</p></div>
+  </div>`;
+  const el = $("resSogo");
+  el.innerHTML = h;
+  el.classList.add("show");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ 相性鑑定 ============ */
+const EL_SCORE = { "火": { "火": 88, "地": 62, "風": 92, "水": 38 }, "地": { "火": 62, "地": 86, "風": 58, "水": 90 }, "風": { "火": 92, "地": 58, "風": 84, "水": 66 }, "水": { "火": 38, "地": 90, "風": 66, "水": 88 } };
+const EL_PAIR = {
+  "火火": "二人とも情熱的で、盛り上がる時は一気に盛り上がる組み合わせ。勢いがある分、ケンカも熱くなりやすいので、冷静になる時間を挟むのがコツです。",
+  "地火": "行動派と堅実派の組み合わせ。スピード感の違いに最初は戸惑っても、役割分担ができれば最強のチームになります。地の人のペースを尊重すると長続きします。",
+  "火風": "刺激と楽しさにあふれる、とても相性の良い組み合わせ。会話が弾み、一緒に新しいことに挑戦するほど絆が深まります。",
+  "水火": "情熱と繊細さ、正反対の魅力を持つ組み合わせ。相手の感じ方を理解しようとする姿勢が大切で、歩み寄れた時には深い絆が生まれます。",
+  "地地": "堅実で安心感のある組み合わせ。約束を守り合い、コツコツと二人の土台を築いていけます。時には変化や冒険も取り入れてみてください。",
+  "地風": "現実派とアイデア派の組み合わせ。考え方の違いが新鮮で、学び合える関係です。風の人の自由さを、地の人が温かく見守るとうまくいきます。",
+  "地水": "穏やかで思いやりにあふれる、相性の良い組み合わせ。互いを支え合い、安心できる関係を長く育てていけます。",
+  "風風": "会話が尽きない、友達のような組み合わせ。知的な刺激を与え合い、距離感も心地よく保てます。約束ごとは丁寧に確認し合うと安心です。",
+  "水風": "発想と感性が響き合う組み合わせ。風の人のアイデアを、水の人が優しく受け止めます。感情の波を言葉で伝えることが鍵になります。",
+  "水水": "以心伝心で分かり合える組み合わせ。共感力が高く、深い信頼関係を築けます。感情に流されすぎないよう、時には外の空気を取り入れてください。",
+};
+let lastAisho = null;
+function personData(seiId, meiId, birthId){
+  const sei = $(seiId).value.trim(), mei = $(meiId).value.trim(), birth = $(birthId).value;
+  if (!sei || !mei || !birth) return null;
+  const seiArr = resolveName(sei), meiArr = resolveName(mei);
+  const unknown = [...seiArr, ...meiArr].filter(c => !c.v).map(c => c.ch);
+  const [y, mo, d] = birth.split("-").map(Number);
+  return { name: sei + mei, seiArr, meiArr, unknown, y, mo, d, zod: zodiacOf(mo, d), lp: lifepathOf(y, mo, d) };
+}
+$("btnAisho").addEventListener("click", () => {
+  const p1 = personData("inSei1", "inMei1", "inBirth1");
+  const p2 = personData("inSei2", "inMei2", "inBirth2");
+  const el = $("resAisho");
+  if (!p1 || !p2){
+    el.innerHTML = `<div class="card"><p>二人の名前と生年月日をすべて入れてください。</p></div>`;
+    el.classList.add("show"); return;
+  }
+  const unknowns = [...new Set([...p1.unknown, ...p2.unknown])];
+  if (unknowns.length){
+    el.innerHTML = `<div class="card"><h2>画数を教えてください</h2>
+      <p class="small">次の字は画数が分かりませんでした。画数を入れてください。</p>
+      <div class="chars">${unknowns.map(ch => `<span class="ch unknown"><b>${esc(ch)}</b><input type="number" min="1" max="40" data-ch="${esc(ch)}" placeholder="?">画</span>`).join("")}</div>
+      <button class="go" id="btnAishoFix" type="button">この画数で鑑定する</button></div>`;
+    el.classList.add("show");
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("btnAishoFix").addEventListener("click", () => {
+      let ok = true;
+      el.querySelectorAll("input[data-ch]").forEach(inp => {
+        const v = parseInt(inp.value, 10);
+        if (v >= 1 && v <= 60) strokeOverrides[inp.getAttribute("data-ch")] = v; else ok = false;
+      });
+      if (!ok){ alert("すべての字に画数を入れてください。"); return; }
+      $("btnAisho").click();
+    });
+    return;
+  }
+  const g1 = computeGokaku(p1.seiArr, p1.meiArr), g2 = computeGokaku(p2.seiArr, p2.meiArr);
+  const elScore = EL_SCORE[p1.zod.el][p2.zod.el];
+  let adj = 0;
+  if (p1.lp === p2.lp) adj += 6;
+  if ((p1.lp === 11 || p1.lp === 22) && (p2.lp === 11 || p2.lp === 22)) adj += 6;
+  const diff = Math.abs(p1.lp - p2.lp);
+  if (diff === 1 || diff === 2) adj += 3;
+  if (diff >= 7) adj -= 3;
+  adj += (fortuneOf(g1[1].num + g2[1].num).score - 3) * 2;
+  const score = Math.max(30, Math.min(99, elScore + adj));
+  const pairKey = [p1.zod.el, p2.zod.el].sort().join("");
+  lastAisho = { p1, p2, score, pairText: EL_PAIR[pairKey] || "", jinSum: g1[1].num + g2[1].num };
+  renderAisho();
+});
+function aishoRank(score){
+  if (score >= 90) return "最高の相性です";
+  if (score >= 80) return "とても良い相性です";
+  if (score >= 65) return "良い相性です";
+  if (score >= 50) return "まずまずの相性です";
+  return "歩み寄りで育つ相性です";
+}
+function renderAisho(){
+  if (!lastAisho) return;
+  const D = DEPTH === "detail";
+  const a = lastAisho;
+  let h = `<div class="card">
+    <h2>相性鑑定の結果</h2>
+    <p class="small">${esc(a.p1.name)} さん（${a.p1.zod.name}・運命数${a.p1.lp}） × ${esc(a.p2.name)} さん（${a.p2.zod.name}・運命数${a.p2.lp}）</p>
+    <div class="scorebox">
+      <div class="score">${a.score}<small> 点</small></div>
+      <div class="rank">${aishoRank(a.score)}</div>
+      <div class="meter"><i style="width:${a.score}%"></i></div>
+    </div>
+    <p>${D ? a.pairText : shortText(a.pairText)}</p>`;
+  if (D){
+    const seedBase = (a.p1.name + a.p2.name).split("").reduce((x, c) => x + c.charCodeAt(0), 0);
+    const miniDefs = [["恋愛の相性", 0], ["結婚の相性", 3], ["仕事での協力", 7], ["お金の感覚", 11]];
+    h += `<h3>分野別の相性</h3>` + miniDefs.map(([label, off]) => {
+      const r = seededRand(seedBase * 13 + off * 101);
+      const v = Math.max(5, Math.min(99, a.score + Math.floor(r() * 13) - 6));
+      return `<div class="cat"><div class="ch"><span class="t" style="font-size:14.5px">${label}</span><span style="font-weight:800;color:var(--gold)">${v}点</span></div><div class="meter" style="margin:6px 0 2px;max-width:none"><i style="width:${v}%"></i></div></div>`;
+    }).join("");
+    h += `<h3>運命数から見る二人</h3>
+    <p>${esc(a.p1.name)}さんは運命数${a.p1.lp}「${LIFEPATH[a.p1.lp].title}」、${esc(a.p2.name)}さんは運命数${a.p2.lp}「${LIFEPATH[a.p2.lp].title}」。${a.p1.lp === a.p2.lp ? "同じ運命数同士は、価値観や物事の進め方が似ていて、自然体で付き合える組み合わせです。" : "違う運命数同士は、相手の持つ自分にない魅力に惹かれ合う組み合わせです。違いを楽しめるかどうかが鍵になります。"}</p>
+    <h3>名前から見る二人</h3>
+    <p>二人の人格の合計は${a.jinSum}画で「${fortuneOf(a.jinSum).label}」。人格は人生の中心を表すため、この合計が良い二人は、一緒にいることで互いの運を引き上げ合えるとされます。</p>
+    <h3>アドバイス</h3>
+    <p>良い点は、${a.p1.zod.el}の気質と${a.p2.zod.el}の気質が補い合えること。注意点は、気持ちを言葉にせず察してもらおうとすることです。「ありがとう」と「ごめんね」を早めに伝え合う二人は、どんな組み合わせでも相性が育っていきます。</p>`;
+  }
+  h += `</div>`;
+  const el = $("resAisho");
+  el.innerHTML = h;
+  el.classList.add("show");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ 手相（写真から線を読み取る） ============ */
+const HAND_TYPES = {
+  earth: { name: "地の手", brief: "四角い手のひらと短めの指。堅実で現実的、コツコツ努力するタイプです。", detail: "地の手は、手のひらが四角く指が短めの形です。地に足のついた現実感覚と、物事を確実に進める力を持ちます。体を動かすことや、もの作り、手触りのある仕事に縁があります。約束を守る姿勢が周囲の信頼を集め、積み重ねが大きな財産になります。" },
+  air: { name: "風の手", brief: "四角い手のひらと長めの指。知的で好奇心旺盛、話し上手なタイプです。", detail: "風の手は、手のひらが四角く指が長めの形です。頭の回転が速く、情報やアイデアを扱う力に優れます。人と話し、伝えることが得意です。興味が移り変わるのは幅広さの裏返しで、新しい学びを取り入れるほど運気が押し上がります。" },
+  fire: { name: "火の手", brief: "長い手のひらと短めの指。情熱的で行動力があり、エネルギッシュなタイプです。", detail: "火の手は、手のひらが長く指が短めの形です。情熱と直感で動くタイプで、人を巻き込む力があります。じっとしているより動いている方が運が回ります。勢い任せの大きな決断だけ注意すれば、その行動力が大きな成果を呼びます。" },
+  water: { name: "水の手", brief: "長い手のひらと長めの指。繊細で感受性豊か、芸術的な感性の持ち主です。", detail: "水の手は、手のひらが長く指も長めの形です。感受性が豊かで、人の気持ちや場の空気を敏感に感じ取ります。芸術や癒し、人と深く関わる分野に縁があります。疲れた時は一人の静かな時間で回復するタイプです。" },
+};
+const LINE_INFO = {
+  heart: { label: "感情線", aspect: "恋愛運・対人運", color: "#ff8fa3" },
+  head: { label: "知能線", aspect: "仕事運・才能", color: "#7fe0b2" },
+  life: { label: "生命線", aspect: "健康運・バイタリティ", color: "#7fc8f8" },
+};
+const HEART_SENT = {
+  end_index: "感情線は人差し指の方向まで長く伸びています。情が深く理想が高い相で、一途に人を愛するタイプです。",
+  end_middle: "感情線は中指の下あたりまで伸びています。感情と理性のバランスが取れた、安定した愛情の持ち主の相です。",
+  end_short: "感情線は短めです。さっぱりと自立した愛情の持ち主で、適度な距離感を大切にするタイプの相です。",
+  curve_up: "線の先が上向きにカーブしていて、感情表現が豊かで情熱的な面を表します。",
+  curve_flat: "線はなだらかで、穏やかで落ち着いた愛情表現の相です。",
+  curve_down: "線の先がやや下向きで、相手の気持ちを思いやる優しさの表れとされます。",
+  clear: "線が濃くはっきりしているので、気持ちがまっすぐ伝わりやすい相です。",
+  faint: "線はやや薄めです。気持ちを言葉にして伝える意識を持つと、関係がさらに良くなります。",
+};
+const HEAD_SENT = {
+  long: "知能線は長く、じっくり深く考える力と集中力に恵まれた相です。",
+  mid: "知能線の長さは中くらいで、考える力と行動力のバランスが取れた相です。",
+  short: "知能線は短めで、決断の速さと実践力を表す相です。現場感覚に優れます。",
+  down: "線の先が下向きに傾いていて、想像力と直感が豊かな相です。芸術や創作、人を癒す分野に縁があります。",
+  flat: "線はまっすぐで、論理的で現実感覚の確かな相です。専門性を磨くほど運が開けます。",
+  up: "線の先が上向きで、目標志向と現実的な達成力の相です。成果につなげる感覚に優れます。",
+  clear: "線が濃くはっきりしているので、思考の軸がぶれにくい相です。",
+  faint: "線はやや薄めです。考えを紙に書き出す習慣が、ひらめきを形にする助けになります。",
+};
+const LIFE_SENT = {
+  long: "生命線は大きく長く伸びています。体力とバイタリティに恵まれた相です。",
+  mid: "生命線の伸びは中くらいで、体力の配分が上手なタイプの相です。",
+  short: "生命線は短めですが、これは寿命とは関係ありません。エネルギーを効率よく使うタイプの相です。",
+  big: "弧のふくらみが大きく、情熱的で人との関わりから力をもらうタイプです。交友関係が運気を押し上げます。",
+  small: "弧は控えめで、慎重でマイペースな一面を表します。少数の深い関係を大切にするタイプです。",
+  midcurve: "弧のふくらみは中くらいで、行動力と慎重さのバランスが取れた相です。",
+  clear: "線が濃くはっきりしているので、回復力と踏ん張る力に恵まれた相です。",
+  faint: "線はやや薄めです。疲れが溜まりやすい時期かもしれません。睡眠と休養を大切にしてください。",
+};
+let handData = null;
+
+/* --- 画像処理ユーティリティ --- */
+const PCW = 400, PCH = 420;
+function solveAffine(src, dst){
+  const [x1, y1] = src[0], [x2, y2] = src[1], [x3, y3] = src[2];
+  const [u1, v1] = dst[0], [u2, v2] = dst[1], [u3, v3] = dst[2];
+  const den = (x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1);
+  const a = ((u2 - u1) * (y3 - y1) - (u3 - u1) * (y2 - y1)) / den;
+  const b = ((u3 - u1) * (x2 - x1) - (u2 - u1) * (x3 - x1)) / den;
+  const c = u1 - a * x1 - b * y1;
+  const d = ((v2 - v1) * (y3 - y1) - (v3 - v1) * (y2 - y1)) / den;
+  const e = ((v3 - v1) * (x2 - x1) - (v2 - v1) * (x3 - x1)) / den;
+  const f = v1 - d * x1 - e * y1;
+  return [a, b, c, d, e, f];
+}
+function applyAffine(M, x, y){ return [M[0] * x + M[1] * y + M[2], M[3] * x + M[4] * y + M[5]]; }
+function boxBlur(src, w, h, radius){
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  const win = radius * 2 + 1;
+  for (let y = 0; y < h; y++){
+    let acc = 0;
+    for (let x = -radius; x <= radius; x++) acc += src[y * w + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++){
+      tmp[y * w + x] = acc / win;
+      const xa = Math.max(0, x - radius), xb = Math.min(w - 1, x + radius + 1);
+      acc += src[y * w + xb] - src[y * w + xa];
+    }
+  }
+  for (let x = 0; x < w; x++){
+    let acc = 0;
+    for (let y = -radius; y <= radius; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++){
+      out[y * w + x] = acc / win;
+      const ya = Math.max(0, y - radius), yb = Math.min(h - 1, y + radius + 1);
+      acc += tmp[yb * w + x] - tmp[ya * w + x];
+    }
+  }
+  return out;
+}
+function trackBand(S, y0, y1, xFrom, xTo, step){
+  const out = [];
+  for (let x = xFrom; step > 0 ? x <= xTo : x >= xTo; x += step){
+    let bestY = y0, bestS = -1;
+    for (let y = y0; y < y1; y++){ const s = S[y * PCW + x]; if (s > bestS){ bestS = s; bestY = y; } }
+    out.push([x, bestY, bestS]);
+  }
+  return out;
+}
+function continuousExtent(points, thr, maxGap){
+  const kept = []; let gap = 0;
+  for (const p of points){
+    if (p[2] >= thr){ kept.push(p); gap = 0; }
+    else { gap++; if (gap > maxGap && kept.length) break; }
+  }
+  return kept;
+}
+function medianSmoothPath(points, k){
+  if (points.length < 3) return points;
+  const half = Math.floor(k / 2);
+  return points.map((p, i) => {
+    const ys = [];
+    for (let j = Math.max(0, i - half); j <= Math.min(points.length - 1, i + half); j++) ys.push(points[j][1]);
+    ys.sort((a, b) => a - b);
+    return [p[0], ys[Math.floor(ys.length / 2)], p[2]];
+  });
+}
+function clarityLabel(c){ return c >= 0.6 ? "はっきり" : (c >= 0.35 ? "普通" : "薄め"); }
+
+/* --- 3大線の解析（strength/gray: Float32Array(PCW*PCH), cpts: canonical landmarks） --- */
+function analyzeLines(S, G, cpts){
+  const inner = [];
+  for (let y = 90; y < 360; y += 2) for (let x = 40; x < 360; x += 2) inner.push(S[y * PCW + x]);
+  inner.sort((a, b) => a - b);
+  const thr = Math.max(5.5, inner[Math.floor(inner.length * 0.85)]);
+  const thumbLeft = cpts[2][0] < PCW / 2;
+  const idxX = cpts[5][0], midX = cpts[9][0], pinkyX = cpts[17][0];
+  const lo = Math.min(idxX, pinkyX), hi = Math.max(idxX, pinkyX);
+  const res = { thr, thumbLeft };
+  // 感情線
+  {
+    const scan = pinkyX > idxX ? trackBand(S, 95, 178, hi - 5, lo + 5, -2) : trackBand(S, 95, 178, lo + 5, hi - 5, 2);
+    const run = medianSmoothPath(continuousExtent(scan, thr, 10), 5);
+    if (run.length > 8){
+      const ys0 = run.slice(0, 5).map(p => p[1]).sort((a, b) => a - b)[2];
+      const ys1 = run.slice(-5).map(p => p[1]).sort((a, b) => a - b)[2];
+      const endX = run[run.length - 1][0];
+      const clarity = Math.min(1, run.reduce((a, p) => a + p[2], 0) / run.length / 30);
+      res.heart = {
+        path: run.map(p => [p[0], p[1]]), clarity,
+        lenClass: Math.abs(run[run.length - 1][0] - run[0][0]) >= 200 ? "long" : "mid",
+        endZone: Math.abs(endX - idxX) < Math.abs(endX - midX) ? "index" : (Math.abs(endX - midX) < 60 ? "middle" : "short"),
+        curve: (ys0 - ys1) >= 12 ? "up" : ((ys0 - ys1) <= -12 ? "down" : "flat"),
+      };
+    }
+  }
+  // 知能線
+  {
+    const scan = thumbLeft ? trackBand(S, 172, 252, lo + 8, hi - 5, 2) : trackBand(S, 172, 252, hi - 8, lo + 5, -2);
+    const run0 = continuousExtent(scan, thr, 16);
+    const run = medianSmoothPath(run0, 5);
+    if (run.length > 8){
+      const segs = [[run[0]]];
+      for (let i = 1; i < run.length; i++){
+        const a = run[i - 1], b = run[i];
+        if (Math.abs(b[0] - a[0]) <= 8 && Math.abs(b[1] - a[1]) <= 9) segs[segs.length - 1].push(b);
+        else segs.push([b]);
+      }
+      const seg = segs.reduce((a, b) => (b.length > a.length ? b : a), segs[0]);
+      const ys0 = seg.slice(0, 4).map(p => p[1]).sort((a, b) => a - b)[1];
+      const ys1 = seg.slice(-4).map(p => p[1]).sort((a, b) => a - b)[2];
+      const slope = ys1 - ys0;
+      const clarity = Math.min(1, seg.reduce((a, p) => a + p[2], 0) / seg.length / 30);
+      const frac = Math.abs(run[run.length - 1][0] - run[0][0]) / (hi - lo);
+      res.head = {
+        path: run.map(p => [p[0], p[1]]), clarity,
+        lenClass: frac >= 0.75 ? "long" : (frac >= 0.5 ? "mid" : "short"),
+        slopeClass: slope >= 18 ? "down" : (slope <= -12 ? "up" : "flat"),
+      };
+    }
+  }
+  // 生命線（DP）
+  {
+    const rawCx = cpts[2][0], rawCy = cpts[2][1];
+    const anchorX = thumbLeft ? 105 : PCW - 105;
+    const cx = 0.45 * Math.min(Math.max(rawCx, 60), PCW - 60) + 0.55 * anchorX;
+    const cy = Math.min(Math.max(rawCy + 15, 150), 235);
+    let angs = [];
+    for (let k = 0; k < 22; k++) angs.push(-114 - 3 * k);
+    for (let k = 0; k < 34; k++) angs.push(177 - 3 * k);
+    if (!thumbLeft) angs = angs.map(a => (a > 0 ? 180 - a : -180 - a));
+    const radii = [];
+    for (let r = 45; r <= 153; r += 3) radii.push(r);
+    const sample = (deg, r) => {
+      const a = deg * Math.PI / 180;
+      const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+      if (x < 0 || x >= PCW || y < 0 || y >= PCH) return [0, 0, -1, -1];
+      return [S[y * PCW + x], G[y * PCW + x], x, y];
+    };
+    const NA = angs.length, NR = radii.length;
+    let cost = new Float64Array(NR).fill(1e9), back = new Int16Array(NA * NR).fill(-1);
+    for (let j = 0; j < NR; j++){ const [s, g] = sample(angs[0], radii[j]); cost[j] = (30 - Math.min(s, 30)) + (g < 40 ? 1000 : 0); }
+    for (let i = 1; i < NA; i++){
+      const nc = new Float64Array(NR).fill(1e9);
+      for (let j = 0; j < NR; j++){
+        const [s, g] = sample(angs[i], radii[j]);
+        const c = (30 - Math.min(s, 30)) + (g < 40 ? 1000 : 0);
+        let best = 1e9, bj = -1;
+        for (let pj = Math.max(0, j - 2); pj <= Math.min(NR - 1, j + 2); pj++){
+          const v = cost[pj] + 0.45 * Math.abs(radii[j] - radii[pj]);
+          if (v < best){ best = v; bj = pj; }
+        }
+        nc[j] = c + best; back[i * NR + j] = bj;
+      }
+      cost = nc;
+    }
+    let j = 0;
+    for (let k = 1; k < NR; k++) if (cost[k] < cost[j]) j = k;
+    const idxPath = new Array(NA);
+    for (let i = NA - 1; i >= 0; i--){ idxPath[i] = j; if (i > 0) j = back[i * NR + j]; }
+    const pts = [], ss = [], rs = [];
+    for (let i = 0; i < NA; i++){
+      const [s, g, x, y] = sample(angs[i], radii[idxPath[i]]);
+      if (x >= 0){ pts.push([x, y]); ss.push(s); rs.push(radii[idxPath[i]]); }
+    }
+    const strongIdx = ss.map((s, i) => (s >= thr ? i : -1)).filter(i => i >= 0);
+    if (strongIdx.length > 4 && pts.length > 10){
+      const k0 = strongIdx[0], k1 = strongIdx[strongIdx.length - 1];
+      const segPts = pts.slice(k0, k1 + 1), segS = ss.slice(k0, k1 + 1), segR = rs.slice(k0, k1 + 1);
+      const clarity = Math.min(1, segS.reduce((a, b) => a + b, 0) / segS.length / 30);
+      const meanR = segR.reduce((a, b) => a + b, 0) / segR.length;
+      const extent = (k1 - k0) * 3;
+      res.life = {
+        path: segPts, clarity,
+        lenClass: extent >= 130 ? "long" : (extent >= 80 ? "mid" : "short"),
+        curveClass: meanR >= 95 ? "big" : (meanR <= 70 ? "small" : "midcurve"),
+      };
+    }
+  }
+  return res;
+}
+function lineReading(key, f){
+  if (!f) return null;
+  const parts = [];
+  if (key === "heart"){
+    parts.push(HEART_SENT["end_" + f.endZone]);
+    parts.push(HEART_SENT["curve_" + f.curve]);
+    if (f.clarity >= 0.6) parts.push(HEART_SENT.clear); else if (f.clarity < 0.35) parts.push(HEART_SENT.faint);
+  } else if (key === "head"){
+    parts.push(HEAD_SENT[f.lenClass]);
+    parts.push(HEAD_SENT[f.slopeClass]);
+    if (f.clarity >= 0.6) parts.push(HEAD_SENT.clear); else if (f.clarity < 0.35) parts.push(HEAD_SENT.faint);
+  } else {
+    parts.push(LIFE_SENT[f.lenClass]);
+    parts.push(LIFE_SENT[f.curveClass]);
+    if (f.clarity >= 0.6) parts.push(LIFE_SENT.clear); else if (f.clarity < 0.35) parts.push(LIFE_SENT.faint);
+  }
+  return parts;
+}
+
+/* --- 画像AI（MediaPipe）読み込み --- */
+let _vision = null, _handLM = null, _faceLM = null;
+async function loadVision(){
+  if (_vision) return _vision;
+  _vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+  return _vision;
+}
+async function makeLM(kind){
+  const v = await loadVision();
+  const fileset = await v.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const path = kind === "hand"
+    ? "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+    : "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+  const opts = delegate => ({ baseOptions: { modelAssetPath: path, delegate }, runningMode: "IMAGE", numHands: 1, numFaces: 1 });
+  const Cls = kind === "hand" ? v.HandLandmarker : v.FaceLandmarker;
+  try { return await Cls.createFromOptions(fileset, opts("GPU")); }
+  catch (e) { return await Cls.createFromOptions(fileset, opts("CPU")); }
+}
+function loadImageFromFile(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = url;
+  });
+}
+function rotatedCanvas(img, deg){
+  const cv = document.createElement("canvas");
+  const rad = deg * Math.PI / 180;
+  const swap = deg % 180 !== 0;
+  cv.width = swap ? img.naturalHeight : img.naturalWidth;
+  cv.height = swap ? img.naturalWidth : img.naturalHeight;
+  const ctx = cv.getContext("2d");
+  ctx.translate(cv.width / 2, cv.height / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+  return cv;
+}
+function distPx(a, b, w, h){ const dx = (a.x - b.x) * w, dy = (a.y - b.y) * h; return Math.hypot(dx, dy); }
+
+$("inHandPhoto").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const status = $("handStatus"), prev = $("handPreview");
+  status.classList.remove("err");
+  status.textContent = "写真を読み込んでいます…";
+  handData = null; $("btnTeso").classList.add("hidden");
+  $("handMeasure").innerHTML = "";
+  try {
+    const img = await loadImageFromFile(file);
+    prev.innerHTML = ""; prev.appendChild(img);
+    status.textContent = "手の形と線を測っています…（初回は少し時間がかかります）";
+    if (!_handLM) _handLM = await makeLM("hand");
+    let workImg = img, res = null;
+    for (const deg of [0, 180, 90, 270]){
+      const cand = deg === 0 ? img : rotatedCanvas(img, deg);
+      const r = _handLM.detect(cand);
+      if (r.landmarks && r.landmarks.length){ res = r; workImg = cand; break; }
+    }
+    if (!res) throw new Error("nohand");
+    const lm = res.landmarks[0], w = workImg.naturalWidth || workImg.width, h = workImg.naturalHeight || workImg.height;
+    const palmW = distPx(lm[5], lm[17], w, h), palmL = distPx(lm[0], lm[9], w, h);
+    const mid = distPx(lm[9], lm[12], w, h), idx = distPx(lm[5], lm[8], w, h), ring = distPx(lm[13], lm[16], w, h);
+    const pinky = distPx(lm[17], lm[20], w, h), thumb = distPx(lm[1], lm[4], w, h);
+    const longPalm = palmL / palmW >= 1.08, longFinger = mid / palmL >= 0.92;
+    const typeKey = longPalm ? (longFinger ? "water" : "fire") : (longFinger ? "air" : "earth");
+    const fingers = [];
+    if (idx / ring > 1.02) fingers.push("人差し指が薬指より長めです。リーダーシップと自立心の表れで、人前に立つことや決断することに抵抗がありません。");
+    else if (idx / ring < 0.98) fingers.push("薬指が人差し指より長めです。美的センスと冒険心の表れで、芸術や勝負事に強いタイプとされます。");
+    else fingers.push("人差し指と薬指の長さがほぼ同じです。バランス感覚に優れ、状況に応じて柔軟に対応できるタイプです。");
+    if (pinky / mid >= 0.68) fingers.push("小指が長めです。言葉の力と商才の表れで、交渉や発信が得意とされます。");
+    else if (pinky / mid <= 0.60) fingers.push("小指は短めです。率直で裏表のない性格の表れとされ、誠実さが信頼を集めます。");
+    if (thumb / palmL >= 0.62) fingers.push("親指がしっかりしています。意志の強さと実行力の表れで、決めたことをやり遂げる力があります。");
+    else fingers.push("親指は柔らかめのバランスです。協調性と柔軟さの表れで、周囲と歩調を合わせるのが上手です。");
+    // canonical warp + line extraction
+    const srcPts = [[lm[5].x * w, lm[5].y * h], [lm[17].x * w, lm[17].y * h], [lm[0].x * w, lm[0].y * h]];
+    const M = solveAffine(srcPts, [[70, 80], [330, 80], [200, 370]]);
+    const cv = document.createElement("canvas");
+    cv.width = PCW; cv.height = PCH;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, PCW, PCH);
+    ctx.setTransform(M[0], M[3], M[1], M[4], M[2], M[5]);
+    ctx.drawImage(workImg, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const data = ctx.getImageData(0, 0, PCW, PCH).data;
+    let gray = new Float32Array(PCW * PCH);
+    for (let i = 0; i < PCW * PCH; i++) gray[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+    const smooth = boxBlur(gray, PCW, PCH, 2);
+    const bg = boxBlur(smooth, PCW, PCH, 15);
+    const strength = new Float32Array(PCW * PCH);
+    for (let i = 0; i < PCW * PCH; i++) strength[i] = Math.max(0, bg[i] - smooth[i]);
+    const cpts = lm.map(p => applyAffine(M, p.x * w, p.y * h));
+    const lines = analyzeLines(strength, gray, cpts);
+    // draw traced lines on the canonical palm
+    const octx = cv.getContext("2d");
+    for (const key of ["heart", "head", "life"]){
+      const f = lines[key];
+      if (!f || !f.path) continue;
+      octx.strokeStyle = LINE_INFO[key].color; octx.lineWidth = 3; octx.lineJoin = "round";
+      octx.beginPath();
+      f.path.forEach((p, i) => { if (i === 0) octx.moveTo(p[0], p[1]); else octx.lineTo(p[0], p[1]); });
+      octx.stroke();
+    }
+    prev.innerHTML = ""; prev.appendChild(cv);
+    const lineCount = ["heart", "head", "life"].filter(k => lines[k]).length;
+    handData = { typeKey, fingers, lines, manual: false, longPalm, longFinger };
+    $("handMeasure").innerHTML = `<div class="measure">
+      <div class="m"><div class="k">手の形</div><div class="v">${HAND_TYPES[typeKey].name}</div></div>
+      <div class="m"><div class="k">読み取れた線</div><div class="v">${lineCount} / 3 本</div></div>
+      <div class="m"><div class="k">手のひら</div><div class="v">${longPalm ? "長め" : "四角め"}・指は${longFinger ? "長め" : "短め"}</div></div>
+    </div>
+    <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線</p>`;
+    status.textContent = lineCount === 3 ? "3本の線まで読み取れました。下のボタンで鑑定できます。" : "測れました。下のボタンで鑑定できます（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。";
+    $("btnTeso").classList.remove("hidden");
+  } catch (e) {
+    status.classList.add("err");
+    status.textContent = "うまく測れませんでした。明るい場所で、手のひら全体が入るように撮り直してみてください。手の形を自分で選ぶこともできます。";
+    $("handMeasure").innerHTML = `<label class="flabel">手の形を自分で選ぶ</label>
+      <select id="handTypeManual">
+        <option value="">選んでください</option>
+        <option value="earth">地の手（四角い手のひら・短めの指）</option>
+        <option value="air">風の手（四角い手のひら・長めの指）</option>
+        <option value="fire">火の手（長い手のひら・短めの指）</option>
+        <option value="water">水の手（長い手のひら・長めの指）</option>
+      </select>`;
+    $("handTypeManual").addEventListener("change", ev2 => {
+      const v = ev2.target.value;
+      handData = v ? { typeKey: v, fingers: [], lines: {}, manual: true } : null;
+      $("btnTeso").classList.toggle("hidden", !handData);
+    });
+  }
+});
+
+let lastTeso = null;
+$("btnTeso").addEventListener("click", () => {
+  lastTeso = { hand: handData, side: $("inHandSide").value, dom: $("inHandDom").value };
+  renderTeso();
+});
+function renderTeso(){
+  if (!lastTeso) return;
+  const D = DEPTH === "detail";
+  const t = lastTeso, T = HAND_TYPES[t.hand.typeKey];
+  const handNote = t.dom === "yes" ? "利き手は「現在の自分」を表すとされます。今の状態や、これからの運気を見る手です。" : "利き手でない方は「生まれ持った素質」を表すとされます。持って生まれた才能や、本来の性格を見る手です。";
+  let h = `<div class="card"><h2>手相鑑定の結果</h2>
+    <p class="small">${t.side === "right" ? "右手" : "左手"}・${t.dom === "yes" ? "利き手" : "利き手ではない方"}の鑑定です。${D ? handNote : ""}</p>
+    <h3>手の形：${T.name}</h3>
+    <p>${D ? T.detail : T.brief}</p>`;
+  if (D && t.hand.fingers && t.hand.fingers.length){
+    h += `<h3>指のバランス</h3>` + t.hand.fingers.map(f => `<p>${f}</p>`).join("");
+  }
+  const lines = t.hand.lines || {};
+  for (const key of ["life", "head", "heart"]){
+    const info = LINE_INFO[key], f = lines[key];
+    const reading = lineReading(key, f);
+    h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
+    if (reading) h += `<p>${D ? reading.join("") : reading[0]}</p>`;
+    else h += `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
+    h += `</div>`;
+  }
+  if (D) h += `<h3>総評</h3><p>${T.name}の持ち主です。手相は少しずつ変化していくもの。今の線は今のあなたの状態を映しています。良い習慣と前向きな行動が、線の表情も明るくしていきます。</p>`;
+  h += `</div>`;
+  const el = $("resTeso");
+  el.innerHTML = h;
+  el.classList.add("show");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ 人相 ============ */
+const FACE_SHAPES = {
+  oval: { name: "卵型", brief: "バランスの取れた理想的な輪郭。社交的で、どんな環境にもなじめるタイプです。", detail: "卵型は人相学で最もバランスが良いとされる輪郭です。額と顎のバランスが整い、社交性と順応力に恵まれます。人間関係で苦労が少なく、年齢を重ねるごとに運気が安定していく配置です。" },
+  round: { name: "丸型", brief: "親しみやすく愛嬌のある輪郭。人に好かれ、金運にも恵まれやすいタイプです。", detail: "丸型の顔は、明るさと親しみやすさの表れです。人相学では食運と金運に恵まれる相とされ、周囲から自然と助けが集まります。穏やかな人柄が信頼を生み、商売や接客でも強みになります。" },
+  long: { name: "面長", brief: "知的で落ち着いた印象の輪郭。思慮深く、専門性で勝負するタイプです。", detail: "面長は知性と落ち着きの表れです。物事をじっくり考え、計画的に進める力があります。専門分野を深めることで運が開けるタイプで、年長者や目上からの引き立ても期待できます。" },
+  square: { name: "四角型", brief: "意志が強く責任感のある輪郭。忍耐力とリーダーシップの持ち主です。", detail: "四角型（ベース型）は、エラと顎の張りが意志の強さを表します。責任感と忍耐力があり、組織やチームを率いる力に恵まれます。人相学では実務能力と蓄財の相とされ、地道な努力が財産を築きます。" },
+  triangle: { name: "逆三角型", brief: "感性が鋭く頭の回転が速い輪郭。アイデアと芸術性に恵まれたタイプです。", detail: "逆三角型は、広い額と細い顎が知性と感性の鋭さを表します。発想力が豊かで、企画や芸術、学問の分野に縁があります。体力面は無理をしすぎないことが大切で、休養を上手に取ることで才能が長く花開きます。" },
+};
+const SANTEI = [
+  { name: "上停（額）", role: "知性・目上運・若い頃の運", texts: {
+    long: "額の部分が長めで、知識欲と計画性に恵まれています。目上の人からの引き立ても期待できる相です。",
+    bal: "額のバランスが良く、知性と感性の調和が取れています。若い頃から安定した運気を持ちます。",
+    short: "額の部分は短めで、考えるより行動で示す実践派。現場感覚と決断の速さが強みです。" } },
+  { name: "中停（眉〜鼻の下）", role: "実行力・壮年期の運・意志", texts: {
+    long: "中停が長めで、意志の強さと実行力があります。壮年期に力を発揮し、社会的な成功を掴みやすい相です。",
+    bal: "中停のバランスが良く、実行力と協調性を兼ね備えています。働き盛りの時期に安定した成果を出せます。",
+    short: "中停は短めで、柔軟で協調性のあるタイプ。周囲と歩調を合わせることが成功につながります。" } },
+  { name: "下停（鼻の下〜顎）", role: "愛情運・晩年の安定・金銭感覚", texts: {
+    long: "下停が長めで、情に厚く面倒見の良い相です。晩年にかけて運気が安定し、人に慕われます。",
+    bal: "下停のバランスが良く、愛情と現実感覚の調和が取れています。家庭運も安定する相です。",
+    short: "下停は短めで、若々しく活動的な印象です。年齢を重ねても行動力が衰えにくいタイプとされます。" } },
+];
+const FACE_FEATURES = {
+  eyesWide: "目と目の間隔は広めです。視野が広く大らかで、細かいことにこだわらない性格の表れとされます。新しい環境にもすぐなじめるタイプです。",
+  eyesStd: "目と目の間隔は標準的です。物事をバランス良く見る目を持ち、判断に偏りが少ないタイプとされます。",
+  eyesNarrow: "目と目の間隔は狭めです。集中力と慎重さの表れで、一つのことを深く掘り下げる力があります。専門分野で強みを発揮します。",
+  noseLong: "鼻は長めで、自尊心と金銭感覚の確かさを表します。計画的にお金を扱い、蓄財にも向く相です。",
+  noseStd: "鼻のバランスは標準的です。金銭感覚と自尊心のバランスが取れ、無理のない経済観念の持ち主とされます。",
+  noseShort: "鼻は短めで、親しみやすく行動派の相です。決断が速く、人付き合いの良さが運を運んできます。",
+  mouthBig: "口は大きめで、表現力と社交性の表れです。人相学では食運と金運に恵まれる相とされ、話す仕事でも力を発揮します。",
+  mouthStd: "口の大きさは標準的です。言葉を大切にし、約束を守る誠実さが信頼につながる相です。",
+  mouthSmall: "口は小さめで、慎重で堅実な相です。言葉を選んで話すため、発言に重みがあります。蓄財にも向くとされます。",
+};
+let faceData = null;
+$("inFacePhoto").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const status = $("faceStatus"), prev = $("facePreview");
+  status.classList.remove("err");
+  status.textContent = "写真を読み込んでいます…";
+  faceData = null; $("btnNinso").classList.add("hidden");
+  try {
+    const img = await loadImageFromFile(file);
+    prev.innerHTML = ""; prev.appendChild(img);
+    status.textContent = "顔のバランスを測っています…（初回は少し時間がかかります）";
+    if (!_faceLM) _faceLM = await makeLM("face");
+    const res = _faceLM.detect(img);
+    if (!res.faceLandmarks || !res.faceLandmarks.length) throw new Error("noface");
+    const lm = res.faceLandmarks[0], w = img.naturalWidth, h = img.naturalHeight;
+    const D = (a, b) => distPx(lm[a], lm[b], w, h);
+    const fw = D(103, 332), cw = D(234, 454), jw = D(172, 397), fl = D(10, 152);
+    const ratio = fl / cw;
+    let shape;
+    if (jw / cw <= 0.64 && fw / cw >= 0.82) shape = "triangle";
+    else if (ratio >= 1.42) shape = "long";
+    else if (ratio >= 1.30) shape = "oval";
+    else if (jw / cw >= 0.80) shape = "square";
+    else shape = "round";
+    const topY = lm[10].y * h, browY = lm[168].y * h, noseY = lm[94].y * h, chinY = lm[152].y * h;
+    const parts = [browY - topY, noseY - browY, chinY - noseY];
+    const total = parts[0] + parts[1] + parts[2];
+    const pcts = parts.map(p => Math.round(p / total * 100));
+    const levels = parts.map(p => { const r = p / total; return r > 0.37 ? "long" : (r < 0.29 ? "short" : "bal"); });
+    const eyeW = (D(33, 133) + D(362, 263)) / 2, gap = D(133, 362);
+    const eyes = gap / eyeW >= 1.15 ? "eyesWide" : (gap / eyeW <= 0.85 ? "eyesNarrow" : "eyesStd");
+    const noseRatio = D(168, 94) / fl;
+    const nose = noseRatio >= 0.36 ? "noseLong" : (noseRatio <= 0.30 ? "noseShort" : "noseStd");
+    const mouthRatio = D(61, 291) / cw;
+    const mouth = mouthRatio >= 0.42 ? "mouthBig" : (mouthRatio <= 0.34 ? "mouthSmall" : "mouthStd");
+    faceData = { shape, pcts, levels, features: [eyes, nose, mouth], manual: false };
+    const cv = document.createElement("canvas");
+    const scale = Math.min(1, 700 / w);
+    cv.width = w * scale; cv.height = h * scale;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    ctx.strokeStyle = "#e8c877"; ctx.lineWidth = 2; ctx.fillStyle = "#8f7fe8";
+    [168, 94].forEach(i => {
+      ctx.beginPath(); ctx.moveTo(lm[234].x * cv.width, lm[i].y * cv.height); ctx.lineTo(lm[454].x * cv.width, lm[i].y * cv.height); ctx.stroke();
+    });
+    [10, 152, 234, 454, 33, 263, 61, 291].forEach(i => { ctx.beginPath(); ctx.arc(lm[i].x * cv.width, lm[i].y * cv.height, 4, 0, Math.PI * 2); ctx.fill(); });
+    prev.innerHTML = ""; prev.appendChild(cv);
+    $("faceMeasure").innerHTML = `<div class="measure">
+      <div class="m"><div class="k">顔の形</div><div class="v">${FACE_SHAPES[shape].name}</div></div>
+      <div class="m"><div class="k">三停の比率</div><div class="v">${pcts[0]}：${pcts[1]}：${pcts[2]}</div></div>
+      <div class="m"><div class="k">測定</div><div class="v">完了</div></div>
+    </div>`;
+    status.textContent = "測れました。下のボタンで鑑定できます。";
+    $("btnNinso").classList.remove("hidden");
+  } catch (e) {
+    status.classList.add("err");
+    status.textContent = "うまく測れませんでした。正面を向いた顔全体が入る写真で試してみてください。顔の形を自分で選ぶこともできます。";
+    $("faceMeasure").innerHTML = `<label class="flabel">顔の形を自分で選ぶ</label>
+      <select id="faceShapeManual">
+        <option value="">選んでください</option>
+        <option value="oval">卵型（バランスの良い輪郭）</option>
+        <option value="round">丸型（ふっくらした輪郭）</option>
+        <option value="long">面長（縦長の輪郭）</option>
+        <option value="square">四角型（エラと顎がしっかり）</option>
+        <option value="triangle">逆三角型（額が広く顎が細い）</option>
+      </select>`;
+    $("faceShapeManual").addEventListener("change", ev2 => {
+      const v = ev2.target.value;
+      faceData = v ? { shape: v, pcts: null, levels: null, features: [], manual: true } : null;
+      $("btnNinso").classList.toggle("hidden", !faceData);
+    });
+  }
+});
+let lastNinso = null;
+$("btnNinso").addEventListener("click", () => { lastNinso = faceData; renderNinso(); });
+function renderNinso(){
+  if (!lastNinso) return;
+  const D = DEPTH === "detail";
+  const f = lastNinso, S = FACE_SHAPES[f.shape];
+  let h = `<div class="card"><h2>人相鑑定の結果</h2>
+    <h3>顔の形：${S.name}</h3>
+    <p>${D ? S.detail : S.brief}</p>`;
+  if (f.levels){
+    h += `<h3>三停のバランス${f.pcts ? `（${f.pcts[0]}：${f.pcts[1]}：${f.pcts[2]}）` : ""}</h3>`;
+    SANTEI.forEach((z, i) => {
+      const txt = z.texts[f.levels[i]];
+      h += `<div class="cat"><div class="ch"><span class="t">${z.name}</span></div><p class="small">${z.role}</p><p>${D ? txt : shortText(txt)}</p></div>`;
+    });
+    if (D){
+      h += `<h3>パーツの特徴</h3>` + f.features.map(k => `<p>${FACE_FEATURES[k]}</p>`).join("");
+      h += `<h3>総評</h3><p>${S.name}の輪郭に、三停のバランスが整うことで運気の土台が安定します。人相は表情や心の状態でも変化するもの。笑顔を心がけることが、一番の開運法とされています。</p>`;
+    }
+  } else {
+    h += `<p class="small">顔の形からの鑑定です。写真で測れると、三停やパーツのバランスまで鑑定できます。</p>`;
+  }
+  h += `</div>`;
+  const el = $("resNinso");
+  el.innerHTML = h;
+  el.classList.add("show");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+</script>
+</body>
+</html>
