@@ -621,6 +621,8 @@ function renderSogo(){
     const LR = k => (s.hand && s.hand.lines) ? lineReading(k, s.hand.lines[k]) : null;
     const heartR = LR("heart"), headR = LR("head"), lifeR = LR("life");
     if (headR) catDefs[0].txt += "手相では、" + headR[0];
+    const fateR = LR("fate");
+    if (fateR) catDefs[0].txt += "運命線では、" + fateR[0];
     if (heartR) catDefs[1].txt += "手相では、" + heartR[0];
     if (s.face && s.face.features && s.face.features[1]) catDefs[3].txt += "人相では、" + FACE_FEATURES[s.face.features[1]];
     if (lifeR) catDefs[4].txt += "手相では、" + lifeR[0];
@@ -668,7 +670,7 @@ function renderSogo(){
       h += `<h3>手の形：${T.name}</h3><p>${D ? T.detail : T.brief}</p>`;
       if (D && s.hand.fingers && s.hand.fingers.length) h += `<h3>指のバランス</h3>` + s.hand.fingers.map(f => `<p>${f}</p>`).join("");
       const lines = s.hand.lines || {};
-      for (const key of ["life", "head", "heart"]){
+      for (const key of ["heart", "head", "life", "fate"]){
         const info = LINE_INFO[key], f = lines[key], reading = lineReading(key, f);
         h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
         h += reading ? `<p>${D ? reading.join("") : reading[0]}</p>` : `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
@@ -846,6 +848,7 @@ const LINE_INFO = {
   heart: { label: "感情線", aspect: "恋愛運・対人運", color: "#ff8fa3" },
   head: { label: "知能線", aspect: "仕事運・才能", color: "#7fe0b2" },
   life: { label: "生命線", aspect: "健康運・バイタリティ", color: "#7fc8f8" },
+  fate: { label: "運命線", aspect: "仕事運・運勢の流れ", color: "#ffd97f" },
 };
 const HEART_SENT = {
   end_index: "感情線は人差し指の方向まで長く伸びています。情が深く理想が高い相で、一途に人を愛するタイプです。",
@@ -856,6 +859,13 @@ const HEART_SENT = {
   curve_down: "線の先がやや下向きで、相手の気持ちを思いやる優しさの表れとされます。",
   clear: "線が濃くはっきりしているので、気持ちがまっすぐ伝わりやすい相です。",
   faint: "線はやや薄めです。気持ちを言葉にして伝える意識を持つと、関係がさらに良くなります。",
+  len_long: "感情線の長さ自体も十分にあります。人への関心が広く、情に厚い相です。",
+  len_mid: "感情線の長さは標準的で、愛情の向け方が偏らない、バランスの良い相です。",
+  width_thick: "線が太く力強いので、感情のエネルギーが大きく、好き嫌いがはっきりしている相です。",
+  width_thin: "線は細めで、繊細で丁寧な感情表現の相です。相手の気持ちをよく察するタイプとされます。",
+  fork: "線の先が二股に分かれています。感情の向け先が複数ある相で、家族や仲間など大切な人が多いほど運が安定します。晩年に向けて人間関係が豊かになる相ともされます。",
+  breaks1: "線に小さな途切れが1か所あります。環境や気持ちの転機を表すとされますが、それを乗り越えてきた証でもあります。",
+  breaks2: "線に途切れが数か所あります。環境の変化が多い人生を表すとされますが、変化のたびに適応してきた柔軟さの表れでもあります。",
 };
 const HEAD_SENT = {
   long: "知能線は長く、じっくり深く考える力と集中力に恵まれた相です。",
@@ -866,6 +876,13 @@ const HEAD_SENT = {
   up: "線の先が上向きで、目標志向と現実的な達成力の相です。成果につなげる感覚に優れます。",
   clear: "線が濃くはっきりしているので、思考の軸がぶれにくい相です。",
   faint: "線はやや薄めです。考えを紙に書き出す習慣が、ひらめきを形にする助けになります。",
+  joined: "知能線は生命線とくっついて始まっています。慎重で思慮深く、身近な環境の影響を受けながら育つ相です。用心深さが失敗を防いでくれます。",
+  separate: "知能線は生命線から離れて始まっています。独立心と行動力の相で、自分の道を自分で切り開くタイプです。",
+  width_thick: "線が太く力強く、思考のエネルギーの大きさと決断力の表れです。",
+  width_thin: "線は細めで、神経の細やかさと緻密な思考の相です。細部まで目が届くタイプとされます。",
+  fork: "線の先が二股に分かれています。これは「ライターズフォーク」とも呼ばれ、文章や表現、伝える力に恵まれる相です。複数の分野に興味が広がる才能も表します。",
+  breaks1: "線に小さな途切れが1か所あります。考え方や仕事の方向性が変わる転機を表すとされます。",
+  breaks2: "線に途切れが数か所あります。興味や専門が移り変わってきた相で、幅広い経験そのものが今の強みになっています。",
 };
 const LIFE_SENT = {
   long: "生命線は大きく長く伸びています。体力とバイタリティに恵まれた相です。",
@@ -876,6 +893,17 @@ const LIFE_SENT = {
   midcurve: "弧のふくらみは中くらいで、行動力と慎重さのバランスが取れた相です。",
   clear: "線が濃くはっきりしているので、回復力と踏ん張る力に恵まれた相です。",
   faint: "線はやや薄めです。疲れが溜まりやすい時期かもしれません。睡眠と休養を大切にしてください。",
+  breaks1: "線に小さな途切れが1か所あります。体調や環境の転機を表すとされます。無理を重ねないことが大切です。",
+  breaks2: "線に途切れが数か所あります。環境の変化が多い人生を表しますが、途切れの先でも線が続いているのは、立て直す力がある証です。",
+};
+const FATE_SENT = {
+  len_long: "運命線が手のひらの中央を長く伸びています。自分の意志で運命を切り開く力が強く、目標に向かって着実に進める相です。",
+  len_mid: "運命線が手のひらの中央に見られます。努力が実を結びやすい相で、積み重ねがキャリアや立場を押し上げていきます。",
+  len_short: "運命線は短めですが、これは運が弱いという意味ではありません。環境や人の助けを受けながら運が開けていくタイプの相です。",
+  start_low: "線は手首に近い低い位置から始まっています。若い頃から自力で道を開いてきた、努力型の相とされます。",
+  start_mid: "線は手のひらの中央あたりから始まっています。人生の途中で転機や新しい目標と出会い、そこから運が開けていく相とされます。",
+  clear: "線が濃くはっきりしているので、進む方向が定まりやすく、周囲からの信頼も集まりやすい相です。",
+  faint: "線はやや薄めです。目標を一つに絞って言葉にすることが、運の流れを強くするきっかけになります。",
 };
 
 /* --- 画像処理ユーティリティ --- */
@@ -944,6 +972,38 @@ function medianSmoothPath(points, k){
   });
 }
 function clarityLabel(c){ return c >= 0.6 ? "はっきり" : (c >= 0.35 ? "普通" : "薄め"); }
+function countBreaksX(pts){ let n = 0; for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i][0] - pts[i - 1][0]) > 10) n++; return n; }
+function countDips(ss, thr){ let n = 0, run = 0; for (let i = 0; i < ss.length; i++){ if (ss[i] < thr) run++; else { if (run >= 2 && i - run > 0) n++; run = 0; } } return n; }
+function lineWidth(S, run, thr){
+  if (!run || run.length < 6) return null;
+  const samples = [];
+  for (let i = 0; i < 5; i++){
+    const p = run[Math.floor(run.length * (i + 0.5) / 5)];
+    let cnt = 0;
+    for (let y = Math.max(0, p[1] - 9); y <= Math.min(PCH - 1, p[1] + 9); y++) if (S[y * PCW + p[0]] > thr * 0.75) cnt++;
+    samples.push(cnt);
+  }
+  const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+  return avg >= 5.5 ? "thick" : (avg <= 3 ? "thin" : null);
+}
+function endFork(S, thr, y0, y1, xe, ye){
+  for (const cx of [xe - 4, xe, xe + 4]){
+    if (cx < 0 || cx >= PCW) continue;
+    const cl = [];
+    for (let y = y0; y < y1; y++){
+      if (S[y * PCW + cx] > thr * 1.05){
+        if (cl.length && y - cl[cl.length - 1][cl[cl.length - 1].length - 1] <= 2) cl[cl.length - 1].push(y);
+        else cl.push([y]);
+      }
+    }
+    const centers = cl.filter(c => c.length >= 2).map(c => c.reduce((a, b) => a + b, 0) / c.length);
+    if (centers.length >= 2){
+      centers.sort((a, b) => Math.abs(a - ye) - Math.abs(b - ye));
+      if (Math.abs(centers[0] - ye) <= 9 && Math.abs(centers[1] - centers[0]) >= 13) return true;
+    }
+  }
+  return false;
+}
 
 /* --- 3大線の解析（strength/gray: Float32Array(PCW*PCH), cpts: canonical landmarks） --- */
 function analyzeLines(S, G, cpts){
@@ -969,6 +1029,7 @@ function analyzeLines(S, G, cpts){
         lenClass: Math.abs(run[run.length - 1][0] - run[0][0]) >= 200 ? "long" : "mid",
         endZone: Math.abs(endX - idxX) < Math.abs(endX - midX) ? "index" : (Math.abs(endX - midX) < 60 ? "middle" : "short"),
         curve: (ys0 - ys1) >= 12 ? "up" : ((ys0 - ys1) <= -12 ? "down" : "flat"),
+        breaks: countBreaksX(run), width: lineWidth(S, run, thr), fork: endFork(S, thr, 95, 178, endX, run[run.length - 1][1]),
       };
     }
   }
@@ -994,6 +1055,7 @@ function analyzeLines(S, G, cpts){
         path: run.map(p => [p[0], p[1]]), clarity,
         lenClass: frac >= 0.75 ? "long" : (frac >= 0.5 ? "mid" : "short"),
         slopeClass: slope >= 18 ? "down" : (slope <= -12 ? "up" : "flat"),
+        breaks: countBreaksX(run0), width: lineWidth(S, seg, thr), fork: endFork(S, thr, 172, 252, (thumbLeft ? seg[seg.length - 1] : seg[0])[0], (thumbLeft ? seg[seg.length - 1] : seg[0])[1]),
       };
     }
   }
@@ -1052,7 +1114,49 @@ function analyzeLines(S, G, cpts){
         path: segPts, clarity,
         lenClass: extent >= 130 ? "long" : (extent >= 80 ? "mid" : "short"),
         curveClass: meanR >= 95 ? "big" : (meanR <= 70 ? "small" : "midcurve"),
+        breaks: countDips(segS, thr),
       };
+    }
+  }
+  if (res.head && res.life && res.head.path.length && res.life.path.length){
+    const hp = res.head.path;
+    const a = thumbLeft ? hp[0] : hp[hp.length - 1];
+    const b = res.life.path[0];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    res.head.joined = d <= 24 ? "joined" : (d >= 44 ? "separate" : null);
+  }
+  // 運命線（手のひら中央の縦線）
+  {
+    let bestX = -1, bestScore = -1;
+    for (let x = Math.round(midX) - 45; x <= Math.round(midX) + 45; x += 2){
+      let sc = 0;
+      for (let y = 195; y <= 300; y += 3) sc += Math.min(S[y * PCW + x], 30);
+      if (sc > bestScore){ bestScore = sc; bestX = x; }
+    }
+    if (bestX >= 0){
+      const pts = [];
+      for (let y = 305; y >= 185; y -= 3){
+        let bx = bestX, bs = -1;
+        for (let x = bestX - 6; x <= bestX + 6; x += 2){ const s = S[y * PCW + x]; if (s > bs){ bs = s; bx = x; } }
+        pts.push([bx, y, bs]);
+      }
+      let gap = 0; const kept = [];
+      for (let i = 0; i < pts.length; i++){
+        if (pts[i][2] >= thr * 0.9){ kept.push(pts[i]); gap = 0; }
+        else { gap++; if (gap > 2 && kept.length) break; }
+      }
+      if (kept.length >= 12){
+        const topY = kept[kept.length - 1][1], botY = kept[0][1];
+        const clarity = Math.min(1, kept.reduce((a, p) => a + p[2], 0) / kept.length / 30);
+        if (clarity >= 0.22){
+          res.fate = {
+            path: kept.map(p => [p[0], p[1]]), clarity,
+            lenClass: topY <= 205 ? "long" : (topY <= 245 ? "mid" : "short"),
+            startClass: botY >= 285 ? "low" : "mid",
+            breaks: 0,
+          };
+        }
+      }
     }
   }
   return res;
@@ -1061,17 +1165,30 @@ function lineReading(key, f){
   if (!f) return null;
   const parts = [];
   if (key === "heart"){
+    parts.push(HEART_SENT["len_" + f.lenClass]);
     parts.push(HEART_SENT["end_" + f.endZone]);
     parts.push(HEART_SENT["curve_" + f.curve]);
+    if (f.width) parts.push(HEART_SENT["width_" + f.width]);
+    if (f.fork) parts.push(HEART_SENT.fork);
+    if (f.breaks >= 2) parts.push(HEART_SENT.breaks2); else if (f.breaks === 1) parts.push(HEART_SENT.breaks1);
     if (f.clarity >= 0.6) parts.push(HEART_SENT.clear); else if (f.clarity < 0.35) parts.push(HEART_SENT.faint);
   } else if (key === "head"){
     parts.push(HEAD_SENT[f.lenClass]);
     parts.push(HEAD_SENT[f.slopeClass]);
+    if (f.joined) parts.push(HEAD_SENT[f.joined]);
+    if (f.width) parts.push(HEAD_SENT["width_" + f.width]);
+    if (f.fork) parts.push(HEAD_SENT.fork);
+    if (f.breaks >= 2) parts.push(HEAD_SENT.breaks2); else if (f.breaks === 1) parts.push(HEAD_SENT.breaks1);
     if (f.clarity >= 0.6) parts.push(HEAD_SENT.clear); else if (f.clarity < 0.35) parts.push(HEAD_SENT.faint);
-  } else {
+  } else if (key === "life"){
     parts.push(LIFE_SENT[f.lenClass]);
     parts.push(LIFE_SENT[f.curveClass]);
+    if (f.breaks >= 2) parts.push(LIFE_SENT.breaks2); else if (f.breaks === 1) parts.push(LIFE_SENT.breaks1);
     if (f.clarity >= 0.6) parts.push(LIFE_SENT.clear); else if (f.clarity < 0.35) parts.push(LIFE_SENT.faint);
+  } else if (key === "fate"){
+    parts.push(FATE_SENT["len_" + f.lenClass]);
+    parts.push(FATE_SENT["start_" + f.startClass]);
+    if (f.clarity >= 0.6) parts.push(FATE_SENT.clear); else if (f.clarity < 0.35) parts.push(FATE_SENT.faint);
   }
   return parts;
 }
@@ -1161,7 +1278,7 @@ async function measurePalm(img){
     const lines = analyzeLines(strength, gray, cpts);
     // draw traced lines on the canonical palm
     const octx = cv.getContext("2d");
-    for (const key of ["heart", "head", "life"]){
+    for (const key of ["heart", "head", "life", "fate"]){
       const f = lines[key];
       if (!f || !f.path) continue;
       octx.strokeStyle = LINE_INFO[key].color; octx.lineWidth = 3; octx.lineJoin = "round";
@@ -1169,7 +1286,7 @@ async function measurePalm(img){
       f.path.forEach((p, i) => { if (i === 0) octx.moveTo(p[0], p[1]); else octx.lineTo(p[0], p[1]); });
       octx.stroke();
     }
-    const lineCount = ["heart", "head", "life"].filter(k => lines[k]).length;
+    const lineCount = ["heart", "head", "life", "fate"].filter(k => lines[k]).length;
   return { data: { typeKey, fingers, lines, manual: false, longPalm, longFinger }, canvas: cv, lineCount };
 }
 /* ============ 人相 ============ */
@@ -1262,11 +1379,11 @@ function bindPhoto(kind, ids, set){
         const d = r.data;
         meas.innerHTML = `<div class="measure">
       <div class="m"><div class="k">手の形</div><div class="v">${HAND_TYPES[d.typeKey].name}</div></div>
-      <div class="m"><div class="k">読み取れた線</div><div class="v">${r.lineCount} / 3 本</div></div>
+      <div class="m"><div class="k">読み取れた線</div><div class="v">${r.lineCount} / 4 本</div></div>
       <div class="m"><div class="k">手のひら</div><div class="v">${d.longPalm ? "長め" : "四角め"}・指は${d.longFinger ? "長め" : "短め"}</div></div>
     </div>
-    <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線</p>`;
-        status.textContent = r.lineCount === 3 ? "3本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。";
+    <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線 <span style="color:#ffd97f">■</span>運命線</p>`;
+        status.textContent = r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。";
       } else {
         const d = r.data;
         meas.innerHTML = `<div class="measure">
