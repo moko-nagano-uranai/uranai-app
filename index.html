@@ -209,8 +209,8 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">手のひらの写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inSogoHandPhoto">📷 手のひらの写真を選ぶ</label>
-        <input type="file" id="inSogoHandPhoto" accept="image/*">
-        <div class="small">片手でも、両手が写った写真でも大丈夫です（両手の場合は両方読み取ります）。明るい場所で、手のひらをまっすぐ開いて、ピントを合わせて撮ってください。</div>
+        <input type="file" id="inSogoHandPhoto" accept="image/*" multiple>
+        <div class="small">片手でも、両手が写った写真でも大丈夫です（両手の場合は両方読み取ります）。写真は3枚まで一度に選べます。明るい場所で、手のひらをまっすぐ開いて、ピントを合わせて撮ってください。</div>
         <div id="sogoHandPreview"></div>
         <div class="status" id="sogoHandStatus"></div>
       </div>
@@ -218,8 +218,8 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">顔写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inSogoFacePhoto">📷 顔写真を選ぶ</label>
-        <input type="file" id="inSogoFacePhoto" accept="image/*">
-        <div class="small">正面を向いて、顔全体が入るように撮ってください。</div>
+        <input type="file" id="inSogoFacePhoto" accept="image/*" multiple>
+        <div class="small">正面を向いた、顔全体が入った写真を選んでください。写真は3枚まで一度に選べます（複数あると測定が安定します）。</div>
         <div id="sogoFacePreview"></div>
         <div class="status" id="sogoFaceStatus"></div>
       </div>
@@ -250,7 +250,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">手のひらの写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inHandPhoto1">📷 手のひらの写真を選ぶ</label>
-        <input type="file" id="inHandPhoto1" accept="image/*">
+        <input type="file" id="inHandPhoto1" accept="image/*" multiple>
         <div id="aHandPrev1"></div>
         <div class="status" id="aHandStatus1"></div>
       </div>
@@ -258,7 +258,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">顔写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inFacePhoto1">📷 顔写真を選ぶ</label>
-        <input type="file" id="inFacePhoto1" accept="image/*">
+        <input type="file" id="inFacePhoto1" accept="image/*" multiple>
         <div id="aFacePrev1"></div>
         <div class="status" id="aFaceStatus1"></div>
       </div>
@@ -280,7 +280,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">手のひらの写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inHandPhoto2">📷 手のひらの写真を選ぶ</label>
-        <input type="file" id="inHandPhoto2" accept="image/*">
+        <input type="file" id="inHandPhoto2" accept="image/*" multiple>
         <div id="aHandPrev2"></div>
         <div class="status" id="aHandStatus2"></div>
       </div>
@@ -288,7 +288,7 @@ footer{margin-top:40px;text-align:center;font-size:12px;color:var(--muted);line-
       <label class="flabel">顔写真（任意）</label>
       <div class="photoin">
         <label class="plabel" for="inFacePhoto2">📷 顔写真を選ぶ</label>
-        <input type="file" id="inFacePhoto2" accept="image/*">
+        <input type="file" id="inFacePhoto2" accept="image/*" multiple>
         <div id="aFacePrev2"></div>
         <div class="status" id="aFaceStatus2"></div>
       </div>
@@ -541,11 +541,40 @@ function shortText(t){ const i = t.indexOf("。"); return i >= 0 ? t.slice(0, i 
 
 /* ============ 総合鑑定 ============ */
 let lastSogo = null;
+function renderPhotoOnly(){
+  const el = $("resSogo");
+  const D = detailMode();
+  let h = `<div class="card"><h2>写真の鑑定</h2><p class="small">名前と生年月日を入れると、姓名判断・九星・今年や老後の運勢まで含めた総合鑑定になります。</p></div>`;
+  h += `<div class="card"><h2>手相・人相の鑑定</h2>`;
+  if (sogoHand){
+    const list = handList(sogoHand);
+    list.forEach((hd, i) => { h += handSectionHTML(hd, D, list.length > 1 ? `手相（${i + 1}つ目の手）` : "手の形"); });
+    if (list.length > 1) h += bothHandsHTML(list, D);
+  }
+  if (sogoFace){
+    const SF = FACE_SHAPES[sogoFace.shape];
+    h += `<h3>顔の形：${SF.name}</h3><p>${D ? SF.detail : SF.brief}</p>`;
+    if (sogoFace.levels){
+      h += `<h3>三停のバランス${sogoFace.pcts ? `（${sogoFace.pcts[0]}：${sogoFace.pcts[1]}：${sogoFace.pcts[2]}）` : ""}</h3>`;
+      SANTEI.forEach((z, i) => { const txt = z.texts[sogoFace.levels[i]]; h += `<div class="cat"><div class="ch"><span class="t">${z.name}</span></div><p class="small">${z.role}</p><p>${D ? txt : shortText(txt)}</p></div>`; });
+      if (D) h += `<h3>パーツの特徴</h3>` + sogoFace.features.map(k => `<p>${FACE_FEATURES[k]}</p>`).join("");
+    } else {
+      h += `<p class="small">顔の形からの鑑定です。写真で測れると、三停やパーツのバランスまで鑑定できます。</p>`;
+    }
+  }
+  h += `</div>`;
+  el.innerHTML = h;
+  el.classList.add("show");
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 $("btnSogo").addEventListener("click", () => {
   const sei = $("inSei").value.trim(), mei = $("inMei").value.trim();
   const birth = $("inBirth").value, blood = $("inBlood").value;
-  if (!sei || !mei){ alert("名字と名前を入れてください。"); return; }
-  if (!birth){ alert("生年月日を選んでください。"); return; }
+  if (!sei || !mei || !birth){
+    if (sogoHand || sogoFace){ renderPhotoOnly(); return; }
+    alert("名字・名前・生年月日を入れてください。手のひらや顔の写真だけでも、写真の鑑定はできます。");
+    return;
+  }
   const seiArr = resolveName(sei), meiArr = resolveName(mei);
   const unknown = [...seiArr, ...meiArr].filter(c => !c.v);
   if (unknown.length){
@@ -1474,18 +1503,37 @@ function bothHandsHTML(list, D){
 }
 function bindPhoto(kind, ids, set){
   $(ids.input).addEventListener("change", async ev => {
-    const file = ev.target.files[0];
-    if (!file) return;
+    const files = [...ev.target.files].slice(0, 3);
+    if (!files.length) return;
     const status = $(ids.status), prev = $(ids.preview), meas = $(ids.measure);
     status.classList.remove("err");
     status.textContent = "写真を読み込んでいます…";
     set(null); meas.innerHTML = "";
     try {
-      const img = await loadImageFromFile(file);
-      prev.innerHTML = ""; prev.appendChild(img);
-      status.textContent = kind === "hand" ? "手の形と線を測っています…（初回は少し時間がかかります）" : "顔のバランスを測っています…（初回は少し時間がかかります）";
-      const r = kind === "hand" ? await measurePalm(img) : await measureFace(img);
-      prev.innerHTML = ""; prev.appendChild(r.canvas);
+      const results = [];
+      for (const f of files){
+        try {
+          const img = await loadImageFromFile(f);
+          prev.innerHTML = ""; prev.appendChild(img);
+          status.textContent = kind === "hand" ? "手の形と線を測っています…（初回は少し時間がかかります）" : "顔のバランスを測っています…（初回は少し時間がかかります）";
+          results.push(kind === "hand" ? await measurePalm(img) : await measureFace(img));
+        } catch (e2) { /* 測れない写真は飛ばす */ }
+      }
+      if (!results.length) throw new Error("nomeasure");
+      let r;
+      if (kind === "hand"){
+        const allHands = results.flatMap(x => x.data.hands).slice(0, 4);
+        r = { data: { hands: allHands }, canvasList: results.map(x => x.canvas), lineCount: Math.max(...results.map(x => x.lineCount)), photoCount: files.length };
+      } else if (results.length === 1){
+        r = { ...results[0], canvasList: [results[0].canvas], photoCount: 1 };
+      } else {
+        const pcts = [0, 1, 2].map(i => Math.round(results.reduce((a, x) => a + x.data.pcts[i], 0) / results.length));
+        const shapeVotes = {};
+        for (const x of results) shapeVotes[x.data.shape] = (shapeVotes[x.data.shape] || 0) + 1;
+        const shape = Object.entries(shapeVotes).sort((a, b) => b[1] - a[1])[0][0];
+        r = { data: { shape, pcts, levels: [0, 1, 2].map(i => levelOf(pcts[i])), features: results[0].data.features, manual: false }, canvasList: results.map(x => x.canvas), lineCount: 0, photoCount: files.length };
+      }
+      prev.innerHTML = ""; r.canvasList.forEach((c, i) => { if (i) c.style.marginTop = "8px"; prev.appendChild(c); });
       if (kind === "hand"){
         const hs = r.data.hands;
         meas.innerHTML = hs.map((d, i) => `<div class="measure">
@@ -1494,7 +1542,7 @@ function bindPhoto(kind, ids, set){
       <div class="m"><div class="k">手のひら</div><div class="v">${d.longPalm ? "長め" : "四角め"}・指は${d.longFinger ? "長め" : "短め"}</div></div>
     </div>`).join("") + `
     <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線 <span style="color:#ffd97f">■</span>運命線</p>`;
-        status.textContent = hs.length > 1 ? "両手とも読み取りました。鑑定ボタンを押すと、両手の手相も含めて鑑定します。" : (r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。");
+        status.textContent = hs.length > 1 ? `${hs.length}つの手を読み取りました。鑑定ボタンを押すと、全部の手相を含めて鑑定します。` : (r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。");
       } else {
         const d = r.data;
         meas.innerHTML = `<div class="measure">
@@ -1502,7 +1550,7 @@ function bindPhoto(kind, ids, set){
       <div class="m"><div class="k">三停の比率</div><div class="v">${d.pcts[0]}：${d.pcts[1]}：${d.pcts[2]}</div></div>
       <div class="m"><div class="k">測定</div><div class="v">完了</div></div>
     </div>`;
-        status.textContent = "測れました。鑑定ボタンを押すと、この人相も含めて鑑定します。";
+        status.textContent = r.photoCount > 1 ? `${r.photoCount}枚の顔写真を合わせて測りました。鑑定ボタンを押すと、この人相も含めて鑑定します。` : "測れました。鑑定ボタンを押すと、この人相も含めて鑑定します。";
       }
       set(r.data);
     } catch (e) {
