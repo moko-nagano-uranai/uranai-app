@@ -593,8 +593,15 @@ $("btnSogo").addEventListener("click", () => {
   let score = Math.round(40 + (avg - 1) / 4 * 59);
   {
     let adj = 0;
-    { const hac = handAvgClarity(sogoHand); if (hac !== null) adj += Math.round((hac - 0.5) * 8); }
+    const hac = handAvgClarity(sogoHand);
+    if (hac !== null) adj += Math.round((hac - 0.5) * 12);
+    for (const hd of handList(sogoHand)){
+      const ks = ["life", "head", "heart"].map(k => hd.lines && hd.lines[k]).filter(Boolean);
+      if (ks.length === 3 && ks.every(f => f.clarity >= 0.5)) adj += 2;
+      if (hd.lines && hd.lines.fate) adj += 2;
+    }
     if (sogoFace && sogoFace.levels && sogoFace.levels.every(l => l === "bal")) adj += 2;
+    adj = Math.max(-10, Math.min(10, adj));
     score = Math.max(40, Math.min(99, score + adj));
   }
   const today = new Date();
@@ -635,6 +642,37 @@ const EL_OLDAGE = {
   "金": "九星の五行では、老後は規則正しい生活と、長年磨いた専門や趣味を深めることが運気を保ちます。人に教える立場になるのも吉です。",
   "水": "九星の五行では、老後は静かな時間と知的な趣味が運気を保ちます。読書や水辺の散歩など、心を落ち着ける習慣が向いています。",
 };
+/* --- 分野ごとの「もう一つの根拠」：本命星・星座の五行・九星の五行から分野別に添える --- */
+const KYUSEI_WORK = {
+  1: "本命星の一白水星は、柔軟さと適応力が仕事の武器になる星です。環境の変化を味方にできる配置です。",
+  2: "本命星の二黒土星は、コツコツした積み重ねと面倒見の良さが評価される星です。縁の下の力持ちとして信頼を集めます。",
+  3: "本命星の三碧木星は、スタートダッシュと新規開拓に強い星です。新しい企画や挑戦の場で力を発揮します。",
+  4: "本命星の四緑木星は、信用と調整力の星です。人と人をつなぐ役割や、紹介から広がる仕事に縁があります。",
+  5: "本命星の五黄土星は、中心に立って人を動かす星です。責任ある立場を引き受けるほど運が開けます。",
+  6: "本命星の六白金星は、仕事運と目上運に恵まれた星です。完璧を目指す姿勢が正当に評価されやすい配置です。",
+  7: "本命星の七赤金星は、話す力と楽しませる感覚が仕事を運ぶ星です。接客や発信の場で輝きます。",
+  8: "本命星の八白土星は、蓄積と転機の星です。粘り強く続けたことが、転機の場面で財産に変わります。",
+  9: "本命星の九紫火星は、直感と表現力の星です。ひらめきを言葉や形にできる仕事で力を発揮します。",
+};
+const EL_LOVE = {
+  "火": "星座の五行は火で、恋愛では情熱と素直な表現が魅力になります。気持ちをまっすぐ伝えるほど縁が深まります。",
+  "地": "星座の五行は地で、恋愛では誠実さと安心感が魅力になります。時間をかけて育てる関係に縁があります。",
+  "風": "星座の五行は風で、恋愛では会話の楽しさと知的な刺激が縁を運びます。友達のような距離感から深まります。",
+  "水": "星座の五行は水で、恋愛では共感力と優しさが魅力になります。相手の気持ちを察する力が強い配置です。",
+};
+const EL_MONEY = {
+  "木": "九星の五行は木で、金運は「育てる」ことで伸びるタイプです。学びや人脈への投資が将来の収入につながります。",
+  "火": "九星の五行は火で、金運は注目と表現から生まれるタイプです。人に見せる仕事や発信が収入の入口になります。",
+  "土": "九星の五行は土で、金運は蓄積型です。コツコツした貯蓄と堅実な管理が、そのまま財産になります。",
+  "金": "九星の五行は金で、金運は専門性と品質から生まれるタイプです。腕を磨くほど単価と信頼が上がります。",
+  "水": "九星の五行は水で、金運は流れに乗るタイプです。情報とタイミングを掴むことで、収入の入口が広がります。",
+};
+const EL_HEALTH = {
+  "火": "星座の五行は火で、体は活動量と連動します。体を動かす習慣そのものが、そのまま運気の維持になります。",
+  "地": "星座の五行は地で、体は生活リズムの安定と連動します。食事と睡眠の規則正しさが土台になります。",
+  "風": "星座の五行は風で、体は気の巡りと連動します。同じ姿勢で固まらず、こまめに体をほぐすことが大切です。",
+  "水": "星座の五行は水で、体は潤いと休息と連動します。水分補給と、しっかり休むことが回復の鍵になります。",
+};
 function renderSogo(){
   if (!lastSogo) return;
   const D = DEPTH === "detail";
@@ -649,17 +687,28 @@ function renderSogo(){
     { t: "家庭運", g: s.gokaku[0], txt: "天格は家系から受け継ぐ土台と家庭の基盤を表します。" + TIER_COMMENT[s.gokaku[0].f.score] + "身近な人との時間を大切にすることが、家庭運と全体運の安定につながります。" },
     { t: "老後の運勢", g: s.gokaku[4], txt: "総格は後半生から晩年の運気を表します。" + OLDAGE_BY_TIER[s.gokaku[4].f.score] + EL_OLDAGE[s.kyu.el] },
   ];
+  catDefs[0].txt += KYUSEI_WORK[s.honmei];
+  catDefs[1].txt += EL_LOVE[s.zod.el];
+  catDefs[3].txt += EL_MONEY[s.kyu.el];
+  catDefs[4].txt += EL_HEALTH[s.zod.el];
   {
     const LR = k => lineReading(k, handLineOf(s.hand, k));
     const heartR = LR("heart"), headR = LR("head"), lifeR = LR("life");
-    if (headR) catDefs[0].txt += "手相では、" + headR[0];
     const fateR = LR("fate");
-    if (fateR) catDefs[0].txt += "運命線では、" + fateR[0];
-    if (heartR) catDefs[1].txt += "手相では、" + heartR[0];
+    const hd0 = handList(s.hand)[0];
+    const combos = hd0 ? palmComboReading(hd0) : [];
+    const join2 = r => r ? r.slice(0, 2).join("") : "";
+    if (headR) catDefs[0].txt += "手相では、" + join2(headR);
+    if (fateR) catDefs[0].txt += "運命線では、" + join2(fateR);
+    if (heartR) catDefs[1].txt += "手相では、" + join2(heartR);
+    if (combos[1]) catDefs[2].txt += "手相の組み合わせでは、" + combos[1];
+    else if (heartR && heartR[2]) catDefs[2].txt += "手相では、" + heartR[2];
+    if (fateR) catDefs[3].txt += "運命線では、" + fateR[0];
     if (s.face && s.face.features && s.face.features[1]) catDefs[3].txt += "人相では、" + FACE_FEATURES[s.face.features[1]];
-    if (lifeR) catDefs[4].txt += "手相では、" + lifeR[0];
-    if (heartR && heartR[1]) catDefs[5].txt += "手相では、" + heartR[1];
+    if (lifeR) catDefs[4].txt += "手相では、" + join2(lifeR);
+    if (heartR && heartR[2]) catDefs[5].txt += "手相では、" + heartR[2];
     else if (s.face && s.face.features && s.face.features[2]) catDefs[5].txt += "人相では、" + FACE_FEATURES[s.face.features[2]];
+    if (combos[0]) catDefs[5].txt += combos[0];
     if (s.face && s.face.levels) catDefs[7].txt += "人相の下停（晩年を表す部分）では、" + SANTEI[2].texts[s.face.levels[2]];
     {
       const notes = [];
@@ -668,6 +717,7 @@ function renderSogo(){
       if (notes.length) catDefs[7].note = notes.join("。") + "。";
     }
     if (lifeR && lifeR[1]) catDefs[7].txt += "手相では、" + lifeR[1];
+    if (combos[2]) catDefs[7].txt += combos[2];
     if (D){
       const CAT_ADVICE = { "仕事運": "焦って結果を求めるより、一つのことを丁寧に仕上げる姿勢が、周囲からの評価と信頼につながります。", "恋愛運": "相手の言葉だけでなく、その裏にある気持ちまで想像してみることが、関係を一段深める鍵になります。", "結婚運": "将来の暮らしの話を少しずつ共有していくことが、安心感と信頼を静かに育てていきます。", "金運": "大きな勝負に走るより、固定費の見直しのような小さな改善の積み重ねが、金運を着実に押し上げます。", "健康運": "疲れ切る前に休む勇気を持つことが、長く元気に過ごすための一番の秘訣です。", "対人運": "聞き役に回る場面でこそ、あなたの人望と信用が静かに高まっていきます。", "家庭運": "何気ない日常の会話と「ありがとう」の一言を大切にすることが、家庭の安心感を育てます。", "老後の運勢": "今のうちからの小さな備え（健康・蓄え・人の縁）の積み重ねが、老後の安心を大きくします。" };
       for (const c of catDefs) c.txt += CAT_ADVICE[c.t] || "";
@@ -733,7 +783,24 @@ function renderSogo(){
     P.push(`${s.name}さんの鑑定を総合すると、まず名前の中心である人格（${s.gokaku[1].num}画・${s.gokaku[1].f.label}）が、人生の主運を形作っています。${TIER_COMMENT[s.gokaku[1].f.score]}そして総格（${s.gokaku[4].num}画・${s.gokaku[4].f.label}）は人生全体の到達点を示します。${TIER_COMMENT[s.gokaku[4].f.score]}`);
     P.push(`生まれ持った性質としては、${s.zod.name}の「${s.zod.brief}」という面と、運命数${s.lp}「${lp.title}」の性質が重なります。${lp.detail}`);
     if (handList(s.hand).length){ const T1 = HAND_TYPES[handList(s.hand)[0].typeKey]; P.push(`手相では${T1.name}が見られます。${T1.detail}`); if (handList(s.hand).length > 1) P.push(`もう一方の手は${HAND_TYPES[handList(s.hand)[1].typeKey].name}です。両手の重なりと違いも含めて、総合的に判断しています。`); }
+    {
+      const hd0 = handList(s.hand)[0];
+      if (hd0 && hd0.lines){
+        const ks = ["life", "head", "heart", "fate"].filter(k => hd0.lines[k]);
+        if (ks.length){
+          const strong = ks.reduce((a, b) => (hd0.lines[b].clarity > hd0.lines[a].clarity ? b : a), ks[0]);
+          const combos = palmComboReading(hd0);
+          P.push(`あなたの手相で一番はっきり出ているのは${LINE_INFO[strong].label}です。${COMBO_STRONG[strong]}${combos[1] ? combos[1] : ""}`);
+        }
+      }
+    }
     if (s.face) P.push(`人相では${FACE_SHAPES[s.face.shape].name}の輪郭です。${FACE_SHAPES[s.face.shape].detail}`);
+    if (s.face && s.face.levels && s.face.pcts){
+      const lv = s.face.levels, names = ["上停", "中停", "下停"];
+      const mi = lv.indexOf("long");
+      if (mi >= 0) P.push(`顔の三停では${names[mi]}が長め（比率は${s.face.pcts[0]}：${s.face.pcts[1]}：${s.face.pcts[2]}）で、${SANTEI[mi].role}に特徴が出ています。`);
+      else P.push(`顔の三停の比率は${s.face.pcts[0]}：${s.face.pcts[1]}：${s.face.pcts[2]}で、全体のバランスが取れた人相です。`);
+    }
     P.push(`今年（${s.year}年）は九星で見ると、${s.yearText.split("。")[0]}。ラッキーアクションの「${s.luckyAction}」を日常に取り入れることが、運の流れを自分の側に引き寄せるきっかけになります。名前・生年月日・手相・人相は、どれか一つだけを見るのではなく、全体の重なりとして見ることが大切です。良い面は素直に伸ばし、気になる面は意識して補う。その積み重ねが、これからの運気を着実に押し上げていきます。`);
     h += `<div class="card"><h2>総合総評</h2>${(D ? P : P.slice(0, 2)).map(p => `<p>${p}</p>`).join("")}</div>`;
   }
@@ -1127,6 +1194,7 @@ function analyzeLines(S, G, cpts){
       const clarity = Math.min(1, run.reduce((a, p) => a + p[2], 0) / run.length / 30);
       res.heart = {
         path: run.map(p => [p[0], p[1]]), clarity,
+        lenRatio: Math.abs(run[run.length - 1][0] - run[0][0]) / Math.max(1, hi - lo),
         lenClass: Math.abs(run[run.length - 1][0] - run[0][0]) >= 200 ? "long" : "mid",
         endZone: Math.abs(endX - idxX) < Math.abs(endX - midX) ? "index" : (Math.abs(endX - midX) < 60 ? "middle" : "short"),
         curve: (ys0 - ys1) >= 12 ? "up" : ((ys0 - ys1) <= -12 ? "down" : "flat"),
@@ -1154,6 +1222,7 @@ function analyzeLines(S, G, cpts){
       const frac = Math.abs(run[run.length - 1][0] - run[0][0]) / (hi - lo);
       res.head = {
         path: run.map(p => [p[0], p[1]]), clarity,
+        lenRatio: frac, slopeVal: slope,
         lenClass: frac >= 0.75 ? "long" : (frac >= 0.5 ? "mid" : "short"),
         slopeClass: slope >= 18 ? "down" : (slope <= -12 ? "up" : "flat"),
         breaks: countBreaksX(run0), width: lineWidth(S, seg, thr), fork: endFork(S, thr, 172, 252, (thumbLeft ? seg[seg.length - 1] : seg[0])[0], (thumbLeft ? seg[seg.length - 1] : seg[0])[1]),
@@ -1213,6 +1282,7 @@ function analyzeLines(S, G, cpts){
       const extent = (k1 - k0) * 3;
       res.life = {
         path: segPts, clarity,
+        extentDeg: extent, rVal: meanR,
         lenClass: extent >= 130 ? "long" : (extent >= 80 ? "mid" : "short"),
         curveClass: meanR >= 95 ? "big" : (meanR <= 70 ? "small" : "midcurve"),
         breaks: countDips(segS, thr),
@@ -1252,6 +1322,7 @@ function analyzeLines(S, G, cpts){
         if (clarity >= 0.22){
           res.fate = {
             path: kept.map(p => [p[0], p[1]]), clarity,
+            lenRatio: (botY - topY) / 120,
             lenClass: topY <= 205 ? "long" : (topY <= 245 ? "mid" : "short"),
             startClass: botY >= 285 ? "low" : "mid",
             breaks: 0,
@@ -1262,36 +1333,124 @@ function analyzeLines(S, G, cpts){
   }
   return res;
 }
+/* --- 鑑定文の個別化：言い回しは測定値そのものから決定的に選ぶ（乱数ではない） --- */
+function h32(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function pickV(seed, arr){ return arr[h32(String(seed)) % arr.length]; }
+function pct5(r){ return Math.max(5, Math.min(100, Math.round(r * 100))); }
+const CLARITY5 = {
+  heart: ["感情線はとても濃く鮮明に刻まれていて、気持ちの強さと素直な愛情表現がそのまま表れています。", "感情線は濃くはっきりしていて、気持ちが相手にまっすぐ伝わりやすい相です。", "感情線の濃さは標準的で、感情の表し方が穏やかで安定している相です。", "感情線はやや薄めで、気持ちを表に出すより内に秘めるタイプの相です。言葉にして伝える意識が関係を良くします。", "感情線は薄く繊細です。感受性が鋭く、相手の小さな変化にも気づける相です。"],
+  head: ["知能線はとても濃く鮮明で、思考の軸がしっかり定まった相です。決めたことを迷わず進められます。", "知能線は濃くはっきりしていて、考え方の筋が通っている相です。", "知能線の濃さは標準的で、思考と行動のバランスが取れた相です。", "知能線はやや薄めで、柔軟に考えを変えられる相です。書き出して整理する習慣が力を引き出します。", "知能線は薄く繊細で、神経の細やかさと鋭い感性の相です。静かな環境で集中力が高まります。"],
+  life: ["生命線はとても濃く鮮明で、回復力と踏ん張る力に強く恵まれた相です。", "生命線は濃くはっきりしていて、体力の土台がしっかりした相です。", "生命線の濃さは標準的で、無理のないペース配分ができる相です。", "生命線はやや薄めです。疲れを溜め込まないよう、休養を先に予定に入れることが大切です。", "生命線は薄く繊細です。体力勝負より、効率と工夫で乗り切るタイプの相です。"],
+  fate: ["運命線はとても濃く鮮明で、進む方向が定まり、意志の強さが表れた相です。", "運命線は濃くはっきりしていて、目標に向かう力強い流れの相です。", "運命線の濃さは標準的で、着実に流れを作っていける相です。", "運命線はやや薄めです。目標を言葉にして宣言することが、流れを強くするきっかけになります。", "運命線は薄く繊細で、環境や出会いに合わせて流れが変わる、柔軟な運の相です。"],
+};
+function claritySent(key, c){
+  const arr = CLARITY5[key]; if (!arr) return "";
+  const i = c >= 0.8 ? 0 : (c >= 0.62 ? 1 : (c >= 0.45 ? 2 : (c >= 0.3 ? 3 : 4)));
+  return arr[i];
+}
+const LINE_CLOSING = {
+  heart: ["感情の向け方にその人らしさがよく出ている相です。", "大切な人との関わり方に、温かい個性が表れた相です。", "気持ちの動きが素直に線に表れている相です。"],
+  head: ["考え方の癖がはっきり読み取れる相です。", "その人らしい思考の進め方が表れた相です。", "頭の使い方に個性が光る相です。"],
+  life: ["生き方のペースがそのまま表れた相です。", "体力の使い方にその人らしさが出ている相です。", "人生のリズムが読み取れる相です。"],
+  fate: ["歩んできた道のりが線に表れている相です。", "運の流れにその人らしい形がある相です。", "これからの進み方を考える手がかりになる相です。"],
+};
 function lineReading(key, f){
   if (!f) return null;
+  const seed = key + "|" + (f.lenClass || "") + "|" + Math.round((f.clarity || 0) * 50) + "|" + (f.lenRatio ? Math.round(f.lenRatio * 50) : "") + "|" + (f.breaks || 0);
   const parts = [];
   if (key === "heart"){
-    parts.push(HEART_SENT["len_" + f.lenClass]);
+    if (f.lenRatio) parts.push(`感情線は手のひらの幅の約${pct5(f.lenRatio)}％の長さまで伸びています。`);
+    parts.push(pickV(seed + "len", [HEART_SENT["len_" + f.lenClass], f.lenClass === "long" ? "感情線は長く、人への関心と情の深さが広い相です。" : "感情線の長さはほどよく、愛情の向け方が偏らない相です。"]));
     parts.push(HEART_SENT["end_" + f.endZone]);
     parts.push(HEART_SENT["curve_" + f.curve]);
     if (f.width) parts.push(HEART_SENT["width_" + f.width]);
     if (f.fork) parts.push(HEART_SENT.fork);
     if (f.breaks >= 2) parts.push(HEART_SENT.breaks2); else if (f.breaks === 1) parts.push(HEART_SENT.breaks1);
-    if (f.clarity >= 0.6) parts.push(HEART_SENT.clear); else if (f.clarity < 0.35) parts.push(HEART_SENT.faint);
+    parts.push(claritySent("heart", f.clarity));
   } else if (key === "head"){
-    parts.push(HEAD_SENT[f.lenClass]);
+    if (f.lenRatio) parts.push(`知能線は手のひらの幅の約${pct5(f.lenRatio)}％の長さがあります。`);
+    parts.push(pickV(seed + "len", [HEAD_SENT[f.lenClass], f.lenClass === "long" ? "知能線が長く伸びていて、一つのことを深く掘り下げる思考の相です。" : (f.lenClass === "short" ? "知能線は短めで、考えるより先に動いて確かめる実践の相です。" : "知能線は中くらいの長さで、腰を据えて考える力と切り替えの速さを併せ持つ相です。")]));
     parts.push(HEAD_SENT[f.slopeClass]);
     if (f.joined) parts.push(HEAD_SENT[f.joined]);
     if (f.width) parts.push(HEAD_SENT["width_" + f.width]);
     if (f.fork) parts.push(HEAD_SENT.fork);
     if (f.breaks >= 2) parts.push(HEAD_SENT.breaks2); else if (f.breaks === 1) parts.push(HEAD_SENT.breaks1);
-    if (f.clarity >= 0.6) parts.push(HEAD_SENT.clear); else if (f.clarity < 0.35) parts.push(HEAD_SENT.faint);
+    parts.push(claritySent("head", f.clarity));
   } else if (key === "life"){
-    parts.push(LIFE_SENT[f.lenClass]);
+    if (f.extentDeg) parts.push(`生命線は親指の付け根を回り込むように、約${Math.round(f.extentDeg)}度の大きな弧を描いています。`);
+    parts.push(pickV(seed + "len", [LIFE_SENT[f.lenClass], f.lenClass === "long" ? "生命線の伸びは十分にあり、長く活動し続けられる土台の相です。" : (f.lenClass === "short" ? "生命線の伸びは控えめです。これは寿命とは関係なく、力を一点に集中して使うタイプの相です。" : "生命線は中くらいの伸びで、活動と休息の配分が上手な相です。")]));
     parts.push(LIFE_SENT[f.curveClass]);
     if (f.breaks >= 2) parts.push(LIFE_SENT.breaks2); else if (f.breaks === 1) parts.push(LIFE_SENT.breaks1);
-    if (f.clarity >= 0.6) parts.push(LIFE_SENT.clear); else if (f.clarity < 0.35) parts.push(LIFE_SENT.faint);
+    parts.push(claritySent("life", f.clarity));
   } else if (key === "fate"){
+    if (f.lenRatio) parts.push(`運命線は手のひらの縦の長さの約${pct5(f.lenRatio)}％まで伸びています。`);
     parts.push(FATE_SENT["len_" + f.lenClass]);
     parts.push(FATE_SENT["start_" + f.startClass]);
-    if (f.clarity >= 0.6) parts.push(FATE_SENT.clear); else if (f.clarity < 0.35) parts.push(FATE_SENT.faint);
+    if (f.breaks >= 2) parts.push("運命線には途切れがあり、仕事や環境の転機を表すとされます。途切れの先で線が続いているのは、新しい流れを作れる証です。"); else if (f.breaks === 1) parts.push("運命線に小さな途切れが1か所あります。キャリアの転機を表すとされますが、それを機に方向を定め直す相でもあります。");
+    parts.push(claritySent("fate", f.clarity));
   }
-  return parts;
+  parts.push(pickV(seed + "close", LINE_CLOSING[key]));
+  return parts.filter(Boolean);
+}
+/* --- 線の組み合わせ鑑定（複合で見ることで人ごとの違いが出る） --- */
+const COMBO_STRONG = {
+  life: "生命線が主役の手相で、体力と行動のスタミナが人生の土台になっています。",
+  head: "知能線が主役の手相で、考える力と判断力が人生を切り開く中心になっています。",
+  heart: "感情線が主役の手相で、人との関わりと愛情が人生の中心になっています。",
+  fate: "運命線が主役の手相で、目標とキャリアが人生の軸になっています。",
+};
+const COMBO_WEAK = {
+  life: "生命線は穏やかなので、体力勝負に頼らず、段取りと工夫で進めるほど力を発揮します。",
+  head: "知能線は穏やかなので、考え込むより経験から学ぶ姿勢が合っています。",
+  heart: "感情線は穏やかなので、気持ちは表に出にくい分、行動で示す誠実さが信頼を呼びます。",
+  fate: "運命線は穏やかなので、決まったレールより、その時々の出会いや流れに乗る生き方が合っています。",
+};
+const COMBO_HH = {
+  index_down: "感情線は理想を求めて人差し指へ伸び、知能線は下向きで想像力が豊か。理屈より「心が動くかどうか」で選ぶ、感性主導のバランスです。創作や人を相手にする場面で力を発揮します。",
+  index_flat: "感情線は理想高く人差し指へ伸び、知能線はまっすぐで現実的。高い理想を、確かな現実感覚で形にしていくバランスです。",
+  index_up: "感情線も知能線も上向きの勢いがあり、気持ちと頭が同じ方向を向いている相です。目標に向かって情熱と計算の両方を使えます。",
+  middle_down: "感情と理性のバランスが取れた感情線に、下向きの知能線が組み合わさっています。穏やかな人柄の奥に、豊かな想像力と直感を秘めた相です。",
+  middle_flat: "感情線も知能線も穏やかでまっすぐ。感情と理性が喧嘩しない、安定感のある組み合わせです。周囲に安心感を与えるタイプとされます。",
+  middle_up: "感情は穏やかでも、知能線は上向きで目標志向。静かな外見の奥に、達成への強い意志を持つ相です。",
+  short_down: "感情線はさっぱりと短く、知能線は想像力の下向き。自立した感性の持ち主で、自分の世界を大切にする相です。",
+  short_flat: "感情線は短くさっぱり、知能線はまっすぐ現実的。自立心と現実感覚がそろった、頼りがいのある組み合わせです。",
+  short_up: "感情線は短く自立的、知能線は上向きで達成志向。情に流されず目標へ進む、ビジネス向きのバランスです。",
+  def: "感情線と知能線の組み合わせから、気持ちと頭の使い方のバランスが穏やかに取れている相です。",
+};
+const COMBO_JOIN = {
+  joined_big: "知能線と生命線はくっついて始まり、生命線の弧は大きく開いています。慎重な考え方と、広く人と関わる行動力が同居する相です。家族や身近な環境との縁が深いとされます。",
+  joined_small: "知能線と生命線はくっついて始まり、生命線の弧は控えめです。用心深く、自分のペースと身近な世界を大切にする相です。",
+  joined_midcurve: "知能線と生命線はくっついて始まっています。慎重さと思慮深さが土台にあり、環境の影響を受けながら着実に育つ相です。",
+  separate_big: "知能線は生命線から離れて始まり、生命線の弧も大きく開いています。独立心と行動力がそろった、自分の道を切り開く相です。",
+  separate_small: "知能線は生命線から離れて始まっています。独立心は強い一方で、行動範囲は自分のペースで選ぶ、堅実な冒険者の相です。",
+  separate_midcurve: "知能線は生命線から離れて始まっています。早い時期から自立し、自分の判断で進んできた相とされます。",
+};
+const COMBO_FL = {
+  low_long: "運命線は手首近くから始まって長く伸び、生命線もしっかりしています。若い頃からの努力が、そのまま長いキャリアの土台になる相です。",
+  low_mid: "運命線は手首近くから始まっています。自力で道を開く努力型の相で、積み重ねが着実に効いてきます。",
+  low_short: "運命線は手首近くから始まっています。早い時期から自分で決めて進む相で、経験そのものが財産になります。",
+  mid_long: "運命線は手のひらの中央から始まり、生命線は大きく伸びています。人生の途中の転機から、体力と気力を味方に運が開けていく相です。",
+  mid_mid: "運命線は手のひらの中央あたりから始まっています。転機や新しい目標との出会いが、運の流れを変える相です。",
+  mid_short: "運命線は手のひらの中央から始まっています。無理のないペースの中で、転機をうまく拾っていく相です。",
+  def: "運命線と生命線の組み合わせから、自分のペースで運の流れを作っていける相です。",
+};
+function palmComboReading(hd){
+  if (!hd || !hd.lines) return [];
+  const L = hd.lines, out = [];
+  const keys = ["life", "head", "heart", "fate"].filter(k => L[k]);
+  if (keys.length >= 2){
+    const sorted = [...keys].sort((a, b) => L[b].clarity - L[a].clarity);
+    const strong = sorted[0], weak = sorted[sorted.length - 1];
+    if (L[strong].clarity - L[weak].clarity >= 0.12){
+      const sb = L[strong].clarity >= 0.8 ? "際立って濃く鮮明" : (L[strong].clarity >= 0.62 ? "濃くはっきり" : (L[strong].clarity >= 0.45 ? "ほどよい濃さ" : "穏やかな濃さ"));
+      out.push(`線の濃さを比べると、${LINE_INFO[strong].label}が一番はっきり出ていて（${sb}）、${LINE_INFO[weak].label}が一番穏やかです。${COMBO_STRONG[strong]}${COMBO_WEAK[weak]}`);
+    }
+    else out.push("3大線の濃さは全体にそろっていて、どれか一つに偏らない、バランスの取れた手相です。感情・思考・体力の配分が良く、状況に合わせて力を出せるタイプとされます。");
+  }
+  if (L.heart && L.head) out.push(COMBO_HH[L.heart.endZone + "_" + L.head.slopeClass] || COMBO_HH.def);
+  if (L.head && L.head.joined && L.life){ const t = COMBO_JOIN[L.head.joined + "_" + L.life.curveClass]; if (t) out.push(t); }
+  if (L.fate && L.life) out.push(COMBO_FL[L.fate.startClass + "_" + L.life.lenClass] || COMBO_FL.def);
+  return out;
 }
 
 /* --- 画像AI（MediaPipe）読み込み --- */
@@ -1483,8 +1642,12 @@ function handSectionHTML(hand, D, title){
   for (const key of ["heart", "head", "life", "fate"]){
     const info = LINE_INFO[key], f = lines[key], reading = lineReading(key, f);
     h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
-    h += reading ? `<p>${D ? reading.join("") : reading[0]}</p>` : `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
+    h += reading ? `<p>${D ? reading.join("") : reading.slice(0, 2).join("")}</p>` : `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
     h += `</div>`;
+  }
+  const combos = palmComboReading(hand);
+  if (combos.length){
+    h += `<h3>線の組み合わせから見ると</h3>` + (D ? combos : combos.slice(0, 1)).map(p => `<p>${p}</p>`).join("");
   }
   return h;
 }
@@ -1590,7 +1753,6 @@ bindPhoto("hand", { input: "inHandPhoto1", preview: "aHandPrev1", status: "aHand
 bindPhoto("face", { input: "inFacePhoto1", preview: "aFacePrev1", status: "aFaceStatus1", measure: "aFaceMeas1" }, v => { aishoFace1 = v; });
 bindPhoto("hand", { input: "inHandPhoto2", preview: "aHandPrev2", status: "aHandStatus2", measure: "aHandMeas2" }, v => { aishoHand2 = v; });
 bindPhoto("face", { input: "inFacePhoto2", preview: "aFacePrev2", status: "aFaceStatus2", measure: "aFaceMeas2" }, v => { aishoFace2 = v; });
-
 </script>
 </body>
 </html>
