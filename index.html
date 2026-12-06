@@ -696,6 +696,7 @@ function renderSogo(){
     const heartR = LR("heart"), headR = LR("head"), lifeR = LR("life");
     const fateR = LR("fate");
     const sunR = LR("sun"), moneyR = LR("money");
+    const marriageR = LR("marriage"), healthR = LR("health");
     const hd0 = handList(s.hand)[0];
     const combos = hd0 ? palmComboReading(hd0) : [];
     const join2 = r => r ? r.slice(0, 2).join("") : "";
@@ -705,11 +706,13 @@ function renderSogo(){
     if (heartR) catDefs[1].txt += "手相では、" + join2(heartR);
     if (combos[1]) catDefs[2].txt += "手相の組み合わせでは、" + combos[1];
     else if (heartR && heartR[2]) catDefs[2].txt += "手相では、" + heartR[2];
+    if (marriageR) catDefs[2].txt += "結婚線では、" + join2(marriageR);
     if (fateR) catDefs[3].txt += "運命線では、" + fateR[0];
     if (moneyR) catDefs[3].txt += "財運線では、" + join2(moneyR);
     if (sunR) catDefs[3].txt += "太陽線では、" + (sunR[1] || sunR[0]);
     if (s.face && s.face.features && s.face.features[1]) catDefs[3].txt += "人相では、" + FACE_FEATURES[s.face.features[1]];
     if (lifeR) catDefs[4].txt += "手相では、" + join2(lifeR);
+    if (healthR) catDefs[4].txt += "健康線では、" + join2(healthR);
     if (heartR && heartR[2]) catDefs[5].txt += "手相では、" + heartR[2];
     else if (s.face && s.face.features && s.face.features[2]) catDefs[5].txt += "人相では、" + FACE_FEATURES[s.face.features[2]];
     if (combos[0]) catDefs[5].txt += combos[0];
@@ -1034,6 +1037,9 @@ const LINE_INFO = {
   fate: { label: "運命線", aspect: "仕事運・運勢の流れ", color: "#ffd97f" },
   sun: { label: "太陽線", aspect: "成功運・人気運", color: "#ffb3d9" },
   money: { label: "財運線", aspect: "金運", color: "#b5e048" },
+  marriage: { label: "結婚線", aspect: "結婚", color: "#ff9d5c" },
+  health: { label: "健康線", aspect: "健康", color: "#7fd4a8" },
+  bracelet: { label: "手首線", aspect: "生命力", color: "#d9b3ff" },
 };
 const HEART_SENT = {
   end_index: "感情線は人差し指の方向まで長く伸びています。情が深く理想が高い相で、一途に人を愛するタイプです。",
@@ -1218,6 +1224,7 @@ function analyzeLines(S, G, cpts){
         endZone: Math.abs(endX - idxX) < Math.abs(endX - midX) ? "index" : (Math.abs(endX - midX) < 60 ? "middle" : "short"),
         curve: (ys0 - ys1) >= 12 ? "up" : ((ys0 - ys1) <= -12 ? "down" : "flat"),
         breaks: countBreaksX(run), width: lineWidth(S, run, thr), fork: endFork(S, thr, 95, 178, endX, run[run.length - 1][1]),
+        chain: (() => { const fh = run.slice(0, Math.floor(run.length / 2)).map(p => p[2]); let dips = 0; for (let i = 1; i < fh.length - 1; i++) if (fh[i] < Math.min(fh[i - 1], fh[i + 1]) * 0.55 && fh[i] < thr * 1.3) dips++; return dips >= 3; })(),
       };
     }
   }
@@ -1466,6 +1473,114 @@ function analyzeLines(S, G, cpts){
     res.life.widthPx = widthPxOf(path);
   }
   if (res.fate) res.fate.widthPx = widthPxOf(res.fate.path);
+  // ===== 追加の線・模様：結婚線・手首線・健康線・神秘十字線・障害線・島 =====
+  const clusterRows = rows => {
+    const cs = [];
+    for (const r of rows){ const c = cs[cs.length - 1]; if (c && r.y - c.lastY <= 5){ c.len = Math.max(c.len, r.len); c.lastY = r.y; c.ys.push(r.y); } else cs.push({ len: r.len, lastY: r.y, ys: [r.y] }); }
+    return cs;
+  };
+  try { // 結婚線：小指の付け根と感情線の間、小指側の縁
+    const baseY = cpts[17][1];
+    let heartEdgeY = 175;
+    if (res.heart && res.heart.path && res.heart.path.length){
+      let bp = res.heart.path[0], bd = 1e9;
+      for (const p of res.heart.path){ const d = Math.abs(p[0] - pinkyX); if (d < bd){ bd = d; bp = p; } }
+      heartEdgeY = bp[1];
+    }
+    const dirS = thumbLeft ? 1 : -1;
+    const xLo = Math.min(pinkyX + dirS * 6, pinkyX + dirS * 62), xHi = Math.max(pinkyX + dirS * 6, pinkyX + dirS * 62);
+    const yTop = Math.round(baseY) + 6, yBot = Math.round(heartEdgeY) - 6;
+    if (yBot - yTop >= 12 && xHi - xLo >= 30 && xLo >= 0 && xHi < PCW){
+      const rows = [];
+      for (let y = yTop; y <= yBot; y += 2){
+        let best = 0, runLen = 0;
+        for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * 0.9){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
+        if (best >= 14) rows.push({ y, len: best });
+      }
+      const cs = clusterRows(rows);
+      if (cs.length){
+        const main = cs.reduce((a, b) => b.len > a.len ? b : a, cs[0]);
+        const my = main.ys[Math.floor(main.ys.length / 2)];
+        const pathPts = [];
+        for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.75) pathPts.push([x, my]);
+        res.marriage = { count: Math.min(cs.length, 4), longest: main.len, clarity: Math.min(1, main.len / 45), posFrac: Math.round((my - yTop) / Math.max(1, yBot - yTop) * 100) / 100, path: pathPts.length >= 4 ? pathPts : null };
+      }
+    }
+  } catch (e) {}
+  try { // 手首線：手首の横線
+    const wx = cpts[0][0], wy = cpts[0][1];
+    const yTop = Math.round(wy) + 8, yBot = Math.min(PCH - 6, Math.round(wy) + 50);
+    if (yBot - yTop >= 14){
+      const xLo = Math.max(4, Math.round(wx) - 75), xHi = Math.min(PCW - 5, Math.round(wx) + 75);
+      const rows = [];
+      for (let y = yTop; y <= yBot; y += 2){
+        let best = 0, runLen = 0;
+        for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * 0.9){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
+        if (best >= 70) rows.push({ y, len: best });
+      }
+      const cs = clusterRows(rows);
+      if (cs.length){
+        const main = cs[0];
+        const my = main.ys[Math.floor(main.ys.length / 2)];
+        const pathPts = [];
+        for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.75) pathPts.push([x, my]);
+        res.bracelet = { count: Math.min(cs.length, 3), clarity: Math.min(1, main.len / 130), path: pathPts.length >= 8 ? pathPts : null };
+      }
+    }
+  } catch (e) {}
+  try { // 健康線：小指の下から手首方向への斜め線
+    const ax = pinkyX - 18, ay = 190, bx = cpts[0][0] - 15, by = 318;
+    let hit = 0, tot = 0, sum = 0; const pts = [];
+    for (let i = 0; i <= 30; i++){
+      const x = ax + (bx - ax) * i / 30, y = ay + (by - ay) * i / 30;
+      let best = 0;
+      for (let dx = -4; dx <= 4; dx += 2) for (let dy = -4; dy <= 4; dy += 2) best = Math.max(best, sAt(x + dx, y + dy));
+      tot++; if (best >= thr * 0.85){ hit++; sum += best; pts.push([Math.round(x), Math.round(y)]); }
+    }
+    if (tot && hit / tot >= 0.55) res.health = { clarity: Math.min(1, (sum / Math.max(1, hit)) / 30), coverage: Math.round(hit / tot * 100) / 100, path: pts.length >= 8 ? pts : null };
+  } catch (e) {}
+  try { // 神秘十字線：感情線と知能線の間の十字
+    if (res.heart && res.head && res.heart.path && res.head.path){
+      const yAt = (path, x) => { let best = null, bd = 1e9; for (const p of path){ const d = Math.abs(p[0] - x); if (d < bd){ bd = d; best = p[1]; } } return bd <= 8 ? best : null; };
+      for (let x = Math.round(midX) - 48; x <= Math.round(midX) + 48; x += 4){
+        const hy = yAt(res.heart.path, x);
+        const dyL = yAt(res.head.path, x - 28), dyR = yAt(res.head.path, x + 28);
+        const dy2 = (dyL != null && dyR != null) ? (dyL + dyR) / 2 : yAt(res.head.path, x);
+        if (hy == null || dy2 == null || dy2 - hy < 26) continue;
+        let strong = 0, tot2 = 0;
+        for (let y = hy + 6; y <= dy2 - 6; y += 2){ tot2++; if (sAt(x, y) >= thr * 0.85) strong++; }
+        if (!tot2 || strong / tot2 < 0.6) continue;
+        const midY = (hy + dy2) / 2;
+        let crossOk = false;
+        for (const off of [-10, -5, 0, 5, 10]){ const my = Math.round(midY + off); if (sAt(x - 10, my) >= thr * 0.8 && sAt(x + 10, my) >= thr * 0.8){ crossOk = true; break; } }
+        if (crossOk){ res.mystic = { zone: x < midX - 12 ? "中指寄り" : (x > midX + 12 ? "薬指寄り" : "中指と薬指の間") }; break; }
+      }
+    }
+  } catch (e) {}
+  if (res.fate && res.fate.path && res.fate.path.length >= 10){ // 障害線：運命線を横切る短い線
+    const path = res.fate.path; let bars = 0, lastI = -1e9; const bpos = [];
+    for (let i = 2; i < path.length - 2; i += 2){
+      const [x, y] = path[i];
+      let Lft = 0, Rgt = 0;
+      for (let dx = 6; dx <= 17; dx++) if (sAt(x - dx, y) >= thr * 0.9) Lft++;
+      for (let dx = 6; dx <= 17; dx++) if (sAt(x + dx, y) >= thr * 0.9) Rgt++;
+      if (Lft >= 6 && Rgt >= 6 && i - lastI >= 6){ bars++; lastI = i; bpos.push(Math.round(i / path.length * 100) / 100); }
+    }
+    res.fate.crossBars = bars; res.fate.barPos = bpos.slice(0, 3);
+  }
+  const islandsOf = path => { // 島：線が二股に分かれて囲む形
+    if (!path || path.length < 12) return { n: 0, pos: [] };
+    let n = 0, lastI = -1e9, streak = 0; const pos = [];
+    for (let i = 2; i < path.length - 2; i++){
+      const [x, y] = path[i];
+      const ok = sAt(x, y - 8) >= thr * 0.9 && sAt(x, y + 8) >= thr * 0.9 && sAt(x, y) < thr * 1.1;
+      if (ok){ streak++; if (streak >= 2 && i - lastI >= 8){ n++; lastI = i; pos.push(Math.round(i / path.length * 100) / 100); streak = 0; } }
+      else streak = 0;
+    }
+    return { n: Math.min(n, 3), pos: pos.slice(0, 2) };
+  };
+  if (res.heart){ const io = islandsOf(res.heart.path); res.heart.islands = io.n; res.heart.islandPos = io.pos; }
+  if (res.head){ const io = islandsOf(res.head.path); res.head.islands = io.n; res.head.islandPos = io.pos; }
   if (res.heart && res.head && res.heart.path && res.head.path){
     const headAt2 = x => { let best = null, bd = 1e9; for (const p of res.head.path){ const d = Math.abs(p[0] - x); if (d < bd){ bd = d; best = p[1]; } } return bd <= 6 ? best : null; };
     const gaps = [];
@@ -1512,9 +1627,9 @@ function analyzeLines(S, G, cpts){
     return { path: kept.map(p => [p[0], p[1]]), clarity, topY, botY };
   };
   {
-    const sun = scanVertical(cpts[13][0], 150, 300, 11);
+    const sun = scanVertical(cpts[13][0], 150, 300, 8);
     if (sun) res.sun = { path: sun.path, clarity: sun.clarity, lenRatio: (sun.botY - sun.topY) / 150, topPct: Math.max(0, Math.min(100, Math.round((300 - sun.topY) / 150 * 100))), lenClass: sun.topY <= 195 ? "long" : (sun.topY <= 240 ? "mid" : "short"), startClass: sun.botY >= 285 ? "low" : "mid" };
-    const money = scanVertical(cpts[17][0], 150, 285, 7);
+    const money = scanVertical(cpts[17][0], 150, 285, 6);
     if (money) res.money = { path: money.path, clarity: money.clarity, lenRatio: (money.botY - money.topY) / 135, topPct: Math.max(0, Math.min(100, Math.round((285 - money.topY) / 135 * 100))), lenClass: money.topY <= 200 ? "long" : (money.topY <= 235 ? "mid" : "short"), startClass: money.botY >= 270 ? "low" : "mid" };
   }
   return res;
@@ -1555,6 +1670,9 @@ const LINE_CLOSING = {
   fate: ["歩んできた道のりが線に表れている相です。", "運の流れにその人らしい形がある相です。", "これからの進み方を考える手がかりになる相です。"],
   sun: ["才能が人の目に留まりやすい相です。", "表に出ることで運が伸びる相です。", "評判が財産になる相です。"],
   money: ["お金との付き合い方に個性が出ている相です。", "収入の入口を育てる余地がある相です。", "金銭感覚の土台が見える相です。"],
+  marriage: ["縁の形がはっきり読み取れる相です。", "人との結びつき方にその人らしさが出ている相です。", "大切な縁を育てる力がある相です。"],
+  health: ["体の声を聞く力が表れた相です。", "健康との付き合い方に個性が出ている相です。", "無理の出方が読み取れる相です。"],
+  bracelet: ["生命力の土台が読み取れる相です。", "長く続く運の底力が表れた相です。", "健康と金運の土台が見える相です。"],
 };
 function posWord(fr){ return fr < 0.34 ? "始まりに近い部分" : (fr < 0.67 ? "真ん中あたり" : "終わりに近い部分"); }
 function ageOf(fr){ return Math.max(5, Math.round(fr * 80 / 5) * 5); }
@@ -1571,6 +1689,8 @@ function lineReading(key, f){
     if (f.curveAmt != null && Math.abs(f.curveAmt) >= 5) parts.push(`カーブの大きさは、手のひらの長さの約${Math.max(1, Math.round(Math.abs(f.curveAmt) / 290 * 100))}％分あります。`);
     if (f.width) parts.push(HEART_SENT["width_" + f.width]);
     if (f.fork) parts.push(HEART_SENT.fork);
+    if (f.chain) parts.push("感情線の始まりの方が、小さな鎖のように波打っています（鎖状）。若い頃は気持ちが揺れやすく、繊細だった時期を表すとされます。年齢とともに落ち着いていく相です。");
+    if (f.islands >= 1) parts.push(`感情線に「島」と呼ばれる小さな楕円のふくらみが${f.islands >= 2 ? f.islands + "か所" : ""}見られます${f.islandPos && f.islandPos.length ? `（線の約${Math.round(f.islandPos[0] * 100)}％の位置）` : ""}。気持ちが内側に向かいやすい時期や、目や心の疲れが出やすい時期を表すとされます。`);
     if (f.branchesUp >= 2) parts.push(`感情線から上向きの枝線が${f.branchesUp >= 3 ? "何本も" : "2本"}出ています。人への関心が広く、縁が次々と広がっていく相です。`);
     else if (f.branchesUp === 1) parts.push("感情線から上向きの枝線が1本出ています。特定の人や目標に向かって気持ちが伸びていく相です。");
     if (f.branchPos && f.branchPos.length) parts.push(`枝線は${posWord(f.branchPos[0])}（線全体の約${Math.round(f.branchPos[0] * 100)}％の位置）から出ています。`);
@@ -1589,6 +1709,7 @@ function lineReading(key, f){
     if (f.startGap != null && f.joined) parts.push(`生命線の始まりとの距離は、手のひらの幅の約${Math.max(1, Math.round(f.startGap / 260 * 100))}％ほどです。`);
     if (f.width) parts.push(HEAD_SENT["width_" + f.width]);
     if (f.fork) parts.push(HEAD_SENT.fork);
+    if (f.islands >= 1) parts.push(`知能線に「島」と呼ばれる小さな楕円のふくらみが見られます${f.islandPos && f.islandPos.length ? `（線の約${Math.round(f.islandPos[0] * 100)}％の位置）` : ""}。考えが堂々巡りしやすい時期や、集中力が散りやすい時期を表すとされます。悩みを一人で抱え込まないことが大切です。`);
     if (f.branchesUp >= 2) parts.push(`知能線から上向きの枝線が${f.branchesUp >= 3 ? "何本も" : "2本"}出ています。向上心と目標意識が強く、努力が成果に結びつきやすい相です。`);
     else if (f.branchesUp === 1) parts.push("知能線から上向きの枝線が1本出ています。はっきりした目標を持った時に力が出る相です。");
     if (f.branchPos && f.branchPos.length) parts.push(`枝線は${posWord(f.branchPos[0])}（線全体の約${Math.round(f.branchPos[0] * 100)}％の位置）から出ています。`);
@@ -1620,6 +1741,8 @@ function lineReading(key, f){
     if (f.grad === "rising") parts.push("線は上（指側）に向かうほど濃くなっています。年齢を重ねるほど運の流れが強くなる、晩年型のキャリアの相です。");
     else if (f.grad === "fading") parts.push("線は上（指側）に向かうほど穏やかになります。若い頃に築いた土台の上で、無理なく続けていく相です。");
     if (f.breakPos && f.breakPos.length) parts.push(`途切れは下から数えて線全体の約${Math.round(f.breakPos[0] * 100)}％の位置にあります。`);
+    if (f.crossBars >= 2) parts.push(`運命線を横切る短い線（障害線）が${f.crossBars}本あります。仕事や環境の変化が運の流れに影響する節目がいくつかある相です。変化自体は悪いものではなく、方向転換の合図とされます。`);
+    else if (f.crossBars === 1) parts.push(`運命線を横切る短い線（障害線）が1本あります${f.barPos && f.barPos.length ? `（下から約${Math.round(f.barPos[0] * 100)}％の位置）` : ""}。環境の変化や周囲の影響を受ける節目を表しますが、それを越えると流れが安定する相です。`);
     if (f.breaks >= 2) parts.push("運命線には途切れがあり、仕事や環境の転機を表すとされます。途切れの先で線が続いているのは、新しい流れを作れる証です。"); else if (f.breaks === 1) parts.push("運命線に小さな途切れが1か所あります。キャリアの転機を表すとされますが、それを機に方向を定め直す相でもあります。");
     parts.push(claritySent("fate", f.clarity));
   } else if (key === "sun"){
@@ -1632,6 +1755,27 @@ function lineReading(key, f){
     parts.push(MONEY_SENT[f.lenClass]);
     parts.push(MONEY_SENT["start_" + f.startClass]);
     parts.push(claritySent("fate", f.clarity).replace("運命線", "財運線"));
+  } else if (key === "marriage"){
+    if (f.count >= 3) parts.push(`結婚線が${f.count}本見られます。恋愛や結婚の機会に何度も恵まれる相で、出会いの入口が多いタイプとされます。`);
+    else if (f.count === 2) parts.push("結婚線が2本見られます。大きな縁が二度訪れる、あるいは今の縁が深まってもう一段階進む相とされます。");
+    else parts.push("結婚線が1本、はっきり見られます。一つの縁を大切にする相で、出会った人と長く続く関係を築くタイプとされます。");
+    if (f.posFrac != null){
+      if (f.posFrac <= 0.35) parts.push("結婚線の位置は小指の付け根に近く、若い頃の縁や早めの結婚に縁がある相とされます。");
+      else if (f.posFrac >= 0.65) parts.push("結婚線の位置は感情線に近く、じっくり時間をかけて育てる縁に縁がある相とされます。");
+      else parts.push("結婚線の位置は付け根と感情線の真ん中あたりで、仕事や自分の基盤が整った頃に縁が実りやすい相とされます。");
+    }
+    if (f.longest) parts.push(`一番はっきりした線の長さは、手のひらの幅の約${Math.max(2, Math.round(f.longest / 260 * 100))}％ほどあります。`);
+    parts.push(claritySent("heart", f.clarity).replace("感情線", "結婚線"));
+  } else if (key === "health"){
+    parts.push(`健康線が小指の下から手首の方向へ、全体の約${Math.round((f.coverage || 0) * 100)}％の範囲にわたって続いています。`);
+    if (f.clarity >= 0.66) parts.push("健康線がはっきり出ています。体の変化に敏感で、不調のサインに早く気づける相です。健康管理への意識が高いタイプとされます。");
+    else if (f.clarity >= 0.4) parts.push("健康線が穏やかに出ています。大きな不調とは縁が薄い相ですが、胃腸などの消化器系は冷えと食べ過ぎに気をつけるとよいとされます。");
+    else parts.push("健康線は薄めです。体への負担が線に出にくい相で、無理が静かにたまりやすいタイプとも言われます。定期的な休息が大切です。");
+  } else if (key === "bracelet"){
+    if (f.count >= 3) parts.push("手首線が3本見られます。手首線が3本そろうのは珍しく、長寿と金運、家庭運に恵まれる相とされます。");
+    else if (f.count === 2) parts.push("手首線が2本見られます。生命力の土台がしっかりしていて、健康運と金運のバランスがよい相とされます。");
+    else parts.push("手首線が1本見られます。生命力の土台を表す線で、はっきりしているほど回復力に恵まれるとされます。");
+    parts.push(claritySent("life", f.clarity).replace("生命線", "手首線"));
   }
   parts.push(pickV(seed + "close", LINE_CLOSING[key]));
   return parts.filter(Boolean);
@@ -1692,6 +1836,8 @@ function palmComboReading(hd){
     else out.push("3大線の濃さは全体にそろっていて、どれか一つに偏らない、バランスの取れた手相です。感情・思考・体力の配分が良く、状況に合わせて力を出せるタイプとされます。");
   }
   if (L.heart && L.head) out.push(COMBO_HH[L.heart.endZone + "_" + L.head.slopeClass] || COMBO_HH.def);
+  if (L.mystic) out.push(`感情線と知能線の間に、十字の模様（神秘十字線）が見られます（${L.mystic.zone}）。直感が鋭く、目に見えない縁や偶然に恵まれやすい相です。人の心を読む力があり、占いやカウンセリングのような仕事にも縁があるとされます。`);
+  if (L.fate && L.sun && L.money && L.fate.clarity >= 0.45 && L.sun.clarity >= 0.45 && L.money.clarity >= 0.45) out.push("運命線・太陽線・財運線の3本がそろってはっきり出ています。これは「覇王線」に近いとされる、大きな金運と成功運の組み合わせです。事業や独立、自分の名前で勝負する生き方で大きく伸びる可能性を秘めた相です。お金が貯まる力と、それを生み出す力が両方そろっています。");
   if (L.heartHeadGap != null){
     const gp = Math.max(1, Math.round(L.heartHeadGap / 290 * 100));
     if (L.heartHeadGap >= 55) out.push(`感情線と知能線の間隔は広めで、手のひらの長さの約${gp}％あります。気持ちと頭の切り替えがはっきりしていて、オンとオフを使い分けられる相です。公私のバランスが取りやすいタイプとされます。`);
@@ -1795,7 +1941,7 @@ async function measurePalm(img){
     const lines = analyzeLines(strength, gray, cpts);
     const det = M[0] * M[4] - M[1] * M[3];
     const inv = [M[4] / det, -M[1] / det, (M[1] * M[5] - M[4] * M[2]) / det, -M[3] / det, M[0] / det, (M[3] * M[2] - M[0] * M[5]) / det];
-    for (const key of ["heart", "head", "life", "fate", "sun", "money"]){
+    for (const key of ["heart", "head", "life", "fate", "sun", "money", "marriage", "health", "bracelet"]){
       const f = lines[key];
       if (!f || !f.path) continue;
       octx.strokeStyle = LINE_INFO[key].color; octx.lineWidth = Math.max(2, 3 * dScale); octx.lineJoin = "round";
@@ -1803,7 +1949,7 @@ async function measurePalm(img){
       f.path.forEach((p, i) => { const o = applyAffine(inv, p[0], p[1]); const X = o[0] * dScale, Y = o[1] * dScale; if (i === 0) octx.moveTo(X, Y); else octx.lineTo(X, Y); });
       octx.stroke();
     }
-    const lc = ["heart", "head", "life", "fate", "sun", "money"].filter(k => lines[k]).length;
+    const lc = ["heart", "head", "life", "fate", "sun", "money", "marriage", "health", "bracelet"].filter(k => lines[k]).length;
     if (lc > lineCount) lineCount = lc;
     hands.push({ typeKey, fingers, lines, manual: false, longPalm, longFinger, lineCount: lc, palmRatio: Math.round(palmL / palmW * 100) / 100, fingerRatio: Math.round(mid / palmL * 100) / 100 });
   }
@@ -1891,12 +2037,15 @@ function handSectionHTML(hand, D, title){
   if (D && hand.fingers && hand.fingers.length) h += `<h3>指のバランス</h3>` + hand.fingers.map(f => `<p>${f}</p>`).join("");
   const lines = hand.lines || {};
   if (lines.simian) h += `<div class="cat"><div class="ch"><span class="t">ますかけ線（特殊な相）</span></div><p>感情線と知能線が1本に重なった「ますかけ線」が見られます。天下取りの相とも呼ばれる珍しい相で、一つのことに全力を注ぐ集中力と、強い意志・こだわりの表れとされます。決めた道を貫く力がある一方、気持ちの切り替えには意識して時間を作ることが大切です。</p></div>`;
-  for (const key of ["heart", "head", "life", "fate", "sun", "money"]){
+  for (const key of ["heart", "head", "life", "fate", "sun", "money", "marriage", "health", "bracelet"]){
     const info = LINE_INFO[key], f = lines[key], reading = lineReading(key, f);
     h += `<div class="cat"><div class="ch"><span class="t">${info.label}（${info.aspect}）</span>${f ? `<span class="stars" style="letter-spacing:0;font-size:12.5px;color:var(--muted)">読み取り：${clarityLabel(f.clarity)}</span>` : ""}</div>`;
     if (reading) h += `<p>${D ? reading.join("") : reading.slice(0, 2).join("")}</p>`;
     else if (key === "sun") h += `<p>太陽線ははっきりとは見られませんでした。これは成功しないという意味ではなく、評判や人気はこれから育っていく途中という相です。得意なことを表に出す機会を増やすと、この線は濃くなっていくとされます。</p>`;
     else if (key === "money") h += `<p>財運線ははっきりとは見られませんでした。金運は運命線や知能線の状態と合わせて見るもので、収入の入口はこれから作っていける相です。</p>`;
+    else if (key === "marriage") h += `<p>結婚線ははっきりとは読み取れませんでした。結婚線はもともと薄い人も多く、出ていないから縁がないという線ではありません。手の小指側の側面まで写るように撮ると読み取りやすくなります。</p>`;
+    else if (key === "health") h += `<p>健康線は出ていませんでした。健康線は、出ていない方が健康面で大きな心配の種が少ない、むしろ良い相とされます。</p>`;
+    else if (key === "bracelet") h += `<p>手首線は読み取れませんでした。手首まで写った写真だと読み取れます。</p>`;
     else h += `<p>この線は写真から読み取れませんでした。明るい場所で撮り直すと読み取れることがあります。</p>`;
     h += `</div>`;
   }
@@ -1956,11 +2105,11 @@ function bindPhoto(kind, ids, set){
         const hs = r.data.hands;
         meas.innerHTML = hs.map((d, i) => `<div class="measure">
       <div class="m"><div class="k">${hs.length > 1 ? (i + 1) + "つ目の手の形" : "手の形"}</div><div class="v">${HAND_TYPES[d.typeKey].name}</div></div>
-      <div class="m"><div class="k">読み取れた線</div><div class="v">${d.lineCount} / 4 本</div></div>
+      <div class="m"><div class="k">読み取れた線</div><div class="v">${d.lineCount} / 9 本</div></div>
       <div class="m"><div class="k">手のひら</div><div class="v">${d.longPalm ? "長め" : "四角め"}・指は${d.longFinger ? "長め" : "短め"}</div></div>
     </div>`).join("") + `
-    <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線 <span style="color:#ffd97f">■</span>運命線</p>`;
-        status.textContent = hs.length > 1 ? `${hs.length}つの手を読み取りました。鑑定ボタンを押すと、全部の手相を含めて鑑定します。` : (r.lineCount === 4 ? "4本の線まで読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。" : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。");
+    <p class="small" style="margin-top:8px">写真の上に、読み取った線を色で描きました。<span style="color:#ff8fa3">■</span>感情線 <span style="color:#7fe0b2">■</span>知能線 <span style="color:#7fc8f8">■</span>生命線 <span style="color:#ffd97f">■</span>運命線 <span style="color:#ffb3d9">■</span>太陽線 <span style="color:#b5e048">■</span>財運線 <span style="color:#ff9d5c">■</span>結婚線 <span style="color:#7fd4a8">■</span>健康線 <span style="color:#d9b3ff">■</span>手首線</p>`;
+        status.textContent = hs.length > 1 ? `${hs.length}つの手を読み取りました。鑑定ボタンを押すと、全部の手相を含めて鑑定します。` : (r.lineCount >= 7 ? `${r.lineCount}本の線が読み取れました。鑑定ボタンを押すと、この手相も含めて鑑定します。` : "測れました（一部の線は薄くて読み取りにくいため、傾向として鑑定します）。");
       } else {
         const d = r.data;
         meas.innerHTML = `<div class="measure">
