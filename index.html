@@ -538,6 +538,18 @@ function computeGokaku(seiArr, meiArr){
   return GOKAKU_META.map(m => ({ ...m, num: nums[m.key], f: fortuneOf(nums[m.key]) }));
 }
 function shortText(t){ const i = t.indexOf("。"); return i >= 0 ? t.slice(0, i + 1) : t; }
+/* 結果全体で同じ文が二度出ないようにする（段落単位で重複文を除去） */
+function dedupeHTML(html){
+  const seen = new Set();
+  return html.replace(/<p>([\s\S]*?)<\/p>/g, (m, inner) => {
+    if (inner.includes("<")) return m;
+    const sents = inner.split(/(?<=。)/).map(s => s.trim()).filter(Boolean);
+    if (!sents.length) return m;
+    const kept = [];
+    for (const s of sents){ if (!seen.has(s)){ seen.add(s); kept.push(s); } }
+    return kept.length ? `<p>${kept.join("")}</p>` : "";
+  });
+}
 
 /* ============ 総合鑑定 ============ */
 let lastSogo = null;
@@ -557,13 +569,13 @@ function renderPhotoOnly(){
     if (sogoFace.levels){
       h += `<h3>三停のバランス${sogoFace.pcts ? `（${sogoFace.pcts[0]}：${sogoFace.pcts[1]}：${sogoFace.pcts[2]}）` : ""}</h3>`;
       SANTEI.forEach((z, i) => { const txt = z.texts[sogoFace.levels[i]]; h += `<div class="cat"><div class="ch"><span class="t">${z.name}</span></div><p class="small">${z.role}</p><p>${D ? txt : shortText(txt)}</p></div>`; });
-      if (D) h += `<h3>パーツの特徴</h3>` + sogoFace.features.map(k => `<p>${FACE_FEATURES[k]}</p>`).join("");
+      if (D) h += `<h3>パーツの特徴</h3>` + faceFeatureTexts(sogoFace).map(t => `<p>${t}</p>`).join("");
     } else {
       h += `<p class="small">顔の形からの鑑定です。写真で測れると、三停やパーツのバランスまで鑑定できます。</p>`;
     }
   }
   h += `</div>`;
-  el.innerHTML = h;
+  el.innerHTML = dedupeHTML(h);
   el.classList.add("show");
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -710,10 +722,12 @@ function renderSogo(){
     if (fateR) catDefs[3].txt += "運命線では、" + fateR[0];
     if (moneyR) catDefs[3].txt += "財運線では、" + join2(moneyR);
     if (sunR) catDefs[3].txt += "太陽線では、" + (sunR[1] || sunR[0]);
-    if (s.face && s.face.features && s.face.features[1]) catDefs[3].txt += "人相では、" + FACE_FEATURES[s.face.features[1]];
+    if (s.face && s.face.featureTexts && (s.face.featureTexts.noseWidth || s.face.featureTexts.noseLen)) catDefs[3].txt += "人相では、" + (s.face.featureTexts.noseWidth || s.face.featureTexts.noseLen);
+    else if (s.face && s.face.features && s.face.features[1]) catDefs[3].txt += "人相では、" + FACE_FEATURES[s.face.features[1]];
     if (lifeR) catDefs[4].txt += "手相では、" + join2(lifeR);
     if (healthR) catDefs[4].txt += "健康線では、" + join2(healthR);
     if (heartR && heartR[2]) catDefs[5].txt += "手相では、" + heartR[2];
+    else if (s.face && s.face.featureTexts && s.face.featureTexts.mouth) catDefs[5].txt += "人相では、" + s.face.featureTexts.mouth;
     else if (s.face && s.face.features && s.face.features[2]) catDefs[5].txt += "人相では、" + FACE_FEATURES[s.face.features[2]];
     if (combos[0]) catDefs[5].txt += combos[0];
     if (s.face && s.face.levels) catDefs[7].txt += "人相の下停（晩年を表す部分）では、" + SANTEI[2].texts[s.face.levels[2]];
@@ -772,7 +786,7 @@ function renderSogo(){
       if (s.face.levels){
         h += `<h3>三停のバランス${s.face.pcts ? `（${s.face.pcts[0]}：${s.face.pcts[1]}：${s.face.pcts[2]}）` : ""}</h3>`;
         SANTEI.forEach((z, i) => { const txt = z.texts[s.face.levels[i]]; h += `<div class="cat"><div class="ch"><span class="t">${z.name}</span></div><p class="small">${z.role}</p><p>${D ? txt : shortText(txt)}</p></div>`; });
-        if (D) h += `<h3>パーツの特徴</h3>` + s.face.features.map(k => `<p>${FACE_FEATURES[k]}</p>`).join("");
+        if (D) h += `<h3>パーツの特徴</h3>` + faceFeatureTexts(s.face).map(t => `<p>${t}</p>`).join("");
       } else {
         h += `<p class="small">顔の形からの鑑定です。写真で測れると、三停やパーツのバランスまで鑑定できます。</p>`;
       }
@@ -819,11 +833,22 @@ function renderSogo(){
       if (mi >= 0) P.push(`顔の三停では${names[mi]}が長め（比率は${s.face.pcts[0]}：${s.face.pcts[1]}：${s.face.pcts[2]}）で、${SANTEI[mi].role}に特徴が出ています。`);
       else P.push(`顔の三停の比率は${s.face.pcts[0]}：${s.face.pcts[1]}：${s.face.pcts[2]}で、全体のバランスが取れた人相です。`);
     }
+    {
+      const hdX = handList(s.hand)[0];
+      if (hdX && s.face && s.face.nums){
+        const L = hdX.lines || {}, fn = s.face.nums, cross = [];
+        if ((L.money || L.fate) && fn.noseWidthR >= 0.21) cross.push("金運については、手相（財運線・運命線）と人相（小鼻の厚み）の両方に強さが出ています。根拠が二重にそろっている分、この分野は特に自信を持ってよいところです");
+        if (L.head && L.head.clarity >= 0.55 && fn.foreheadR >= 0.34) cross.push("仕事と知性については、知能線のはっきりさと額の広さが一致しています。考える力が表に出やすい相が、手相と人相の両方にそろっています");
+        if (L.heart && L.heart.clarity >= 0.55 && fn.mouthR >= 0.40) cross.push("対人面では、感情線のはっきりさと口の大きさが一致しています。気持ちを言葉にして伝えられることが、手相と人相の両方に出ています");
+        if (L.life && L.life.clarity >= 0.55 && fn.chinR >= 0.72) cross.push("健康と晩年については、生命線のはっきりさと顎のしっかりさが一致しています。土台の強さが両方の相に表れています");
+        if (cross.length) P.push(cross.join("。") + "。");
+      }
+    }
     P.push(`今年（${s.year}年）は九星で見ると、${s.yearText.split("。")[0]}。ラッキーアクションの「${s.luckyAction}」を日常に取り入れることが、運の流れを自分の側に引き寄せるきっかけになります。名前・生年月日・手相・人相は、どれか一つだけを見るのではなく、全体の重なりとして見ることが大切です。良い面は素直に伸ばし、気になる面は意識して補う。その積み重ねが、これからの運気を着実に押し上げていきます。`);
     h += `<div class="card"><h2>総合総評</h2>${(D ? P : P.slice(0, 2)).map(p => `<p>${p}</p>`).join("")}</div>`;
   }
   const el = $("resSogo");
-  el.innerHTML = h;
+  el.innerHTML = dedupeHTML(h);
   el.classList.add("show");
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -964,7 +989,7 @@ function renderAisho(){
   }
   h += `</div>`;
   const el = $("resAisho");
-  el.innerHTML = h;
+  el.innerHTML = dedupeHTML(h);
   el.classList.add("show");
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1479,7 +1504,7 @@ function analyzeLines(S, G, cpts){
     for (const r of rows){ const c = cs[cs.length - 1]; if (c && r.y - c.lastY <= 5){ c.len = Math.max(c.len, r.len); c.lastY = r.y; c.ys.push(r.y); } else cs.push({ len: r.len, lastY: r.y, ys: [r.y] }); }
     return cs;
   };
-  try { // 結婚線：小指の付け根と感情線の間、小指側の縁
+  const marriageScan = (thrF, minRun) => { // 結婚線：小指の付け根と感情線の間、小指側の縁
     const baseY = cpts[17][1];
     let heartEdgeY = 175;
     if (res.heart && res.heart.path && res.heart.path.length){
@@ -1489,56 +1514,56 @@ function analyzeLines(S, G, cpts){
     }
     const dirS = thumbLeft ? 1 : -1;
     const xLo = Math.min(pinkyX + dirS * 6, pinkyX + dirS * 62), xHi = Math.max(pinkyX + dirS * 6, pinkyX + dirS * 62);
-    const yTop = Math.round(baseY) + 6, yBot = Math.round(heartEdgeY) - 6;
-    if (yBot - yTop >= 12 && xHi - xLo >= 30 && xLo >= 0 && xHi < PCW){
-      const rows = [];
-      for (let y = yTop; y <= yBot; y += 2){
-        let best = 0, runLen = 0;
-        for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * 0.9){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
-        if (best >= 14) rows.push({ y, len: best });
-      }
-      const cs = clusterRows(rows);
-      if (cs.length){
-        const main = cs.reduce((a, b) => b.len > a.len ? b : a, cs[0]);
-        const my = main.ys[Math.floor(main.ys.length / 2)];
-        const pathPts = [];
-        for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.75) pathPts.push([x, my]);
-        res.marriage = { count: Math.min(cs.length, 4), longest: main.len, clarity: Math.min(1, main.len / 45), posFrac: Math.round((my - yTop) / Math.max(1, yBot - yTop) * 100) / 100, path: pathPts.length >= 4 ? pathPts : null };
-      }
+    const yTop = Math.round(baseY) + 6, yBot = Math.max(Math.round(heartEdgeY) - 6, Math.round(baseY) + 42);
+    if (!(yBot - yTop >= 12 && xHi - xLo >= 30 && xLo >= 0 && xHi < PCW)) return null;
+    const rows = [];
+    for (let y = yTop; y <= yBot; y += 2){
+      let best = 0, runLen = 0;
+      for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * thrF){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
+      if (best >= minRun) rows.push({ y, len: best });
     }
-  } catch (e) {}
-  try { // 手首線：手首の横線
+    const cs = clusterRows(rows).filter(c => c.lastY - c.ys[0] <= 16);
+    if (!cs.length) return null;
+    const main = cs.reduce((a, b) => b.len > a.len ? b : a, cs[0]);
+    const my = main.ys[Math.floor(main.ys.length / 2)];
+    const pathPts = [];
+    for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.7) pathPts.push([x, my]);
+    return { count: Math.min(cs.length, 4), longest: main.len, clarity: Math.min(1, main.len / 45), posFrac: Math.round((my - yTop) / Math.max(1, yBot - yTop) * 100) / 100, path: pathPts.length >= 4 ? pathPts : null };
+  };
+  try { res.marriage = marriageScan(0.9, 14) || marriageScan(0.72, 10) || marriageScan(0.58, 8); } catch (e) {}
+  const braceletScan = (thrF, minRun) => { // 手首線：手首の横線
     const wx = cpts[0][0], wy = cpts[0][1];
     const yTop = Math.round(wy) + 8, yBot = Math.min(PCH - 6, Math.round(wy) + 50);
-    if (yBot - yTop >= 14){
-      const xLo = Math.max(4, Math.round(wx) - 75), xHi = Math.min(PCW - 5, Math.round(wx) + 75);
-      const rows = [];
-      for (let y = yTop; y <= yBot; y += 2){
-        let best = 0, runLen = 0;
-        for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * 0.9){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
-        if (best >= 70) rows.push({ y, len: best });
-      }
-      const cs = clusterRows(rows);
-      if (cs.length){
-        const main = cs[0];
-        const my = main.ys[Math.floor(main.ys.length / 2)];
-        const pathPts = [];
-        for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.75) pathPts.push([x, my]);
-        res.bracelet = { count: Math.min(cs.length, 3), clarity: Math.min(1, main.len / 130), path: pathPts.length >= 8 ? pathPts : null };
-      }
+    if (!(yBot - yTop >= 14)) return null;
+    const xLo = Math.max(4, Math.round(wx) - 75), xHi = Math.min(PCW - 5, Math.round(wx) + 75);
+    const rows = [];
+    for (let y = yTop; y <= yBot; y += 2){
+      let best = 0, runLen = 0;
+      for (let x = xLo; x <= xHi; x++){ if (S[y * PCW + x] >= thr * thrF){ runLen++; if (runLen > best) best = runLen; } else runLen = 0; }
+      if (best >= minRun) rows.push({ y, len: best });
     }
-  } catch (e) {}
-  try { // 健康線：小指の下から手首方向への斜め線
+    const cs = clusterRows(rows).filter(c => c.lastY - c.ys[0] <= 16);
+    if (!cs.length) return null;
+    const main = cs[0];
+    const my = main.ys[Math.floor(main.ys.length / 2)];
+    const pathPts = [];
+    for (let x = xLo; x <= xHi; x += 3) if (S[my * PCW + x] >= thr * 0.7) pathPts.push([x, my]);
+    return { count: Math.min(cs.length, 3), clarity: Math.min(1, main.len / 130), path: pathPts.length >= 8 ? pathPts : null };
+  };
+  try { res.bracelet = braceletScan(0.9, 70) || braceletScan(0.8, 52); } catch (e) {}
+  const healthScan = (thrF, minCov) => { // 健康線：小指の下から手首方向への斜め線
     const ax = pinkyX - 18, ay = 190, bx = cpts[0][0] - 15, by = 318;
     let hit = 0, tot = 0, sum = 0; const pts = [];
     for (let i = 0; i <= 30; i++){
       const x = ax + (bx - ax) * i / 30, y = ay + (by - ay) * i / 30;
       let best = 0;
       for (let dx = -4; dx <= 4; dx += 2) for (let dy = -4; dy <= 4; dy += 2) best = Math.max(best, sAt(x + dx, y + dy));
-      tot++; if (best >= thr * 0.85){ hit++; sum += best; pts.push([Math.round(x), Math.round(y)]); }
+      tot++; if (best >= thr * thrF){ hit++; sum += best; pts.push([Math.round(x), Math.round(y)]); }
     }
-    if (tot && hit / tot >= 0.55) res.health = { clarity: Math.min(1, (sum / Math.max(1, hit)) / 30), coverage: Math.round(hit / tot * 100) / 100, path: pts.length >= 8 ? pts : null };
-  } catch (e) {}
+    if (tot && hit / tot >= minCov) return { clarity: Math.min(1, (sum / Math.max(1, hit)) / 30), coverage: Math.round(hit / tot * 100) / 100, path: pts.length >= 8 ? pts : null };
+    return null;
+  };
+  try { res.health = healthScan(0.85, 0.55) || healthScan(0.68, 0.40) || healthScan(0.56, 0.33); } catch (e) {}
   try { // 神秘十字線：感情線と知能線の間の十字
     if (res.heart && res.head && res.heart.path && res.head.path){
       const yAt = (path, x) => { let best = null, bd = 1e9; for (const p of path){ const d = Math.abs(p[0] - x); if (d < bd){ bd = d; best = p[1]; } } return bd <= 8 ? best : null; };
@@ -1601,11 +1626,14 @@ function analyzeLines(S, G, cpts){
       res.simian = med <= 13 && closeRatio >= 0.6;
     }
   }
-  const scanVertical = (cxC, yFrom, yTo, minLen) => {
+  const scanVertical = (cxC, yFrom, yTo, minLen, o) => {
+    o = o || {};
+    const xRange = o.xRange || 38, thrF = o.thrF || 0.9, gapTol = o.gapTol != null ? o.gapTol : 2, minClarity = o.minClarity != null ? o.minClarity : 0.22;
     let bestX = -1, bestScore = -1;
-    for (let x = Math.round(cxC) - 38; x <= Math.round(cxC) + 38; x += 2){
+    const scoreFrom = yFrom + Math.round((yTo - yFrom) * 0.25);
+    for (let x = Math.round(cxC) - xRange; x <= Math.round(cxC) + xRange; x += 2){
       let sc = 0;
-      for (let y = yFrom; y <= yTo; y += 3) sc += Math.min(S[y * PCW + x], 30);
+      for (let y = scoreFrom; y <= yTo; y += 3) sc += Math.min(S[y * PCW + x], 30);
       if (sc > bestScore){ bestScore = sc; bestX = x; }
     }
     if (bestX < 0) return null;
@@ -1617,20 +1645,28 @@ function analyzeLines(S, G, cpts){
     }
     let gap = 0; const kept = [];
     for (let i = 0; i < pts.length; i++){
-      if (pts[i][2] >= thr * 0.9){ kept.push(pts[i]); gap = 0; }
-      else { gap++; if (gap > 2 && kept.length) break; }
+      if (pts[i][2] >= thr * thrF){ kept.push(pts[i]); gap = 0; }
+      else { gap++; if (gap > gapTol && kept.length) break; }
     }
     if (kept.length < minLen) return null;
     const topY = kept[kept.length - 1][1], botY = kept[0][1];
     const clarity = Math.min(1, kept.reduce((a, p) => a + p[2], 0) / kept.length / 30);
-    if (clarity < 0.22) return null;
+    if (clarity < minClarity) return null;
     return { path: kept.map(p => [p[0], p[1]]), clarity, topY, botY };
   };
   {
-    const sun = scanVertical(cpts[13][0], 150, 300, 8);
+    const sun = scanVertical(cpts[13][0], 150, 300, 8) || scanVertical(cpts[13][0], 150, 300, 6, { thrF: 0.6, gapTol: 4, minClarity: 0.11, xRange: 46 }) || scanVertical(cpts[13][0], 150, 300, 6, { thrF: 0.48, gapTol: 5, minClarity: 0.08, xRange: 44 });
     if (sun) res.sun = { path: sun.path, clarity: sun.clarity, lenRatio: (sun.botY - sun.topY) / 150, topPct: Math.max(0, Math.min(100, Math.round((300 - sun.topY) / 150 * 100))), lenClass: sun.topY <= 195 ? "long" : (sun.topY <= 240 ? "mid" : "short"), startClass: sun.botY >= 285 ? "low" : "mid" };
-    const money = scanVertical(cpts[17][0], 150, 285, 6);
+    const money = scanVertical(cpts[17][0], 150, 285, 6) || scanVertical(cpts[17][0], 150, 285, 5, { thrF: 0.6, gapTol: 4, minClarity: 0.11, xRange: 40 }) || scanVertical(cpts[17][0], 150, 285, 5, { thrF: 0.48, gapTol: 5, minClarity: 0.08, xRange: 44 });
     if (money) res.money = { path: money.path, clarity: money.clarity, lenRatio: (money.botY - money.topY) / 135, topPct: Math.max(0, Math.min(100, Math.round((285 - money.topY) / 135 * 100))), lenClass: money.topY <= 200 ? "long" : (money.topY <= 235 ? "mid" : "short"), startClass: money.botY >= 270 ? "low" : "mid" };
+  }
+  if (!res.fate){ // 運命線の緩い再探索（実写真で薄い線を拾う）
+    const fb = scanVertical(midX, 185, 305, 9, { thrF: 0.6, gapTol: 4, minClarity: 0.11, xRange: 50 }) || scanVertical(midX, 185, 305, 8, { thrF: 0.48, gapTol: 5, minClarity: 0.08, xRange: 56 });
+    if (fb){
+      const path = fb.path;
+      const t3 = Math.max(1, Math.floor(path.length / 3));
+      res.fate = { path, clarity: fb.clarity, lenRatio: (fb.botY - fb.topY) / 120, breakPos: [], grad: null, lenClass: fb.topY <= 205 ? "long" : (fb.topY <= 245 ? "mid" : "short"), startClass: fb.botY >= 285 ? "low" : "mid", breaks: 0 };
+    }
   }
   return res;
 }
@@ -1988,6 +2024,33 @@ const FACE_FEATURES = {
   mouthStd: "口の大きさは標準的です。言葉を大切にし、約束を守る誠実さが信頼につながる相です。",
   mouthSmall: "口は小さめで、慎重で堅実な相です。言葉を選んで話すため、発言に重みがあります。蓄財にも向くとされます。",
 };
+/* 人相の数値測定から、パーツごとの文章を作る（数値を文に入れるので人ごとに変わる） */
+function buildFaceTexts(n){
+  const T = {}, P = v => Math.round(v * 100);
+  if (n.eyeGapR != null) T.eyesGap = n.eyeGapR >= 1.15 ? `目と目の間隔は、目の横幅の約${P(n.eyeGapR)}％と広めです。視野が広く大らかで、細かいことにこだわらない性格の表れとされます。新しい環境にもすぐなじめるタイプです。` : (n.eyeGapR <= 0.85 ? `目と目の間隔は、目の横幅の約${P(n.eyeGapR)}％と狭めです。集中力と慎重さの表れで、一つのことを深く掘り下げる力があります。専門分野で強みを発揮する相です。` : `目と目の間隔は、目の横幅の約${P(n.eyeGapR)}％で標準的です。物事をバランス良く見る目を持ち、判断に偏りが少ないタイプとされます。`);
+  if (n.eyeSizeR != null) T.eyeSize = n.eyeSizeR >= 0.21 ? `目の大きさは顔の幅の約${P(n.eyeSizeR)}％と大きめです。感受性が豊かで、人の気持ちの変化によく気づく相です。目力があり、第一印象で人を惹きつけるとされます。` : (n.eyeSizeR <= 0.16 ? `目の大きさは顔の幅の約${P(n.eyeSizeR)}％と控えめです。観察眼が鋭く、物事を冷静に見極める相です。派手さよりも中身で勝負するタイプとされます。` : `目の大きさは顔の幅の約${P(n.eyeSizeR)}％でバランスの良い大きさです。感情と理性のバランスが取れ、状況に応じた表情の使い分けができる相です。`);
+  if (n.eyeTiltR != null) T.eyeTilt = n.eyeTiltR >= 0.10 ? `目尻が目頭より上がった、つり目気味の形です（傾き約${P(n.eyeTiltR)}％）。勝気で決断力があり、頼りがいのある印象を与える相とされます。` : (n.eyeTiltR <= -0.06 ? `目尻が目頭よりやや下がった、たれ目気味の形です（傾き約${P(Math.abs(n.eyeTiltR))}％）。優しく穏やかな印象で、人を安心させる相とされます。愛嬌運にも恵まれます。` : `目の傾きはほぼ水平で、まっすぐな目の形です。偏りのない見方と、誠実な印象を与える相とされます。`);
+  if (n.browGapR != null || n.browTiltR != null){
+    const parts = [];
+    if (n.browGapR != null) parts.push(n.browGapR >= 1.0 ? `眉と眉の間隔は目の横幅の約${P(n.browGapR)}％と広めで、度量の広さとおおらかさを表します。` : (n.browGapR <= 0.6 ? `眉と眉の間隔は目の横幅の約${P(n.browGapR)}％と狭めで、集中力とこだわりの強さを表します。` : `眉と眉の間隔は目の横幅の約${P(n.browGapR)}％でほどよく、判断のバランスが取れた相です。`));
+    if (n.browTiltR != null) parts.push(n.browTiltR >= 0.08 ? "眉尻が下がる下がり眉で、優しさと面倒見の良さを表します。人に頼られやすい相です。" : (n.browTiltR <= -0.08 ? "眉尻が上がる上がり眉で、意志の強さと向上心を表します。勝負事に強い相とされます。" : "眉はほぼまっすぐで、感情の起伏が穏やかな相です。"));
+    T.brow = parts.join("");
+  }
+  if (n.foreheadR != null) T.forehead = n.foreheadR >= 0.36 ? `額は顔全体の約${P(n.foreheadR)}％と広めです。知性と先見の明を表し、目上の人の引き立てにも恵まれる相とされます。若い頃から運が開けやすいタイプです。` : (n.foreheadR <= 0.30 ? `額は顔全体の約${P(n.foreheadR)}％と控えめです。実践派で、考えるより動いて覚えるタイプの相とされます。経験を積むほど運が育ちます。` : `額は顔全体の約${P(n.foreheadR)}％でバランスの良い広さです。知性と行動力のバランスが取れた相とされます。`);
+  if (n.noseLenR != null) T.noseLen = n.noseLenR >= 0.36 ? `鼻の長さは顔の長さの約${P(n.noseLenR)}％と長めで、自尊心と金銭感覚の確かさを表します。計画的にお金を扱い、蓄財にも向く相です。` : (n.noseLenR <= 0.30 ? `鼻の長さは顔の長さの約${P(n.noseLenR)}％と短めで、親しみやすく行動派の相です。決断が速く、人付き合いの良さが運を運んできます。` : `鼻の長さは顔の長さの約${P(n.noseLenR)}％で標準的です。金銭感覚と自尊心のバランスが取れ、無理のない経済観念の持ち主とされます。`);
+  if (n.noseWidthR != null) T.noseWidth = n.noseWidthR >= 0.24 ? `小鼻の幅は顔の幅の約${P(n.noseWidthR)}％としっかりしています。金運と蓄財力の土台が厚い相で、お金の巡りが良いとされます。商売運にも恵まれます。` : (n.noseWidthR <= 0.18 ? `小鼻の幅は顔の幅の約${P(n.noseWidthR)}％とすっきりしています。金銭感覚はスマートで、無駄遣いをしない相とされます。` : `小鼻の幅は顔の幅の約${P(n.noseWidthR)}％でほどよい厚みです。金運は安定型で、堅実に積み上げる相とされます。`);
+  if (n.mouthR != null) T.mouth = n.mouthR >= 0.42 ? `口の幅は顔の幅の約${P(n.mouthR)}％と大きめで、表現力と社交性の表れです。人相学では食運と金運に恵まれる相とされ、話す仕事でも力を発揮します。` : (n.mouthR <= 0.34 ? `口の幅は顔の幅の約${P(n.mouthR)}％と小さめで、慎重で堅実な相です。言葉を選んで話すため、発言に重みがあります。蓄財にも向くとされます。` : `口の幅は顔の幅の約${P(n.mouthR)}％で標準的です。言葉を大切にし、約束を守る誠実さが信頼につながる相です。`);
+  if (n.lipR != null) T.lips = n.lipR >= 0.34 ? `唇は厚めで（口の幅の約${P(n.lipR)}％）、情に厚く愛情豊かな相とされます。人への思いやりが深く、身内を大切にします。` : (n.lipR <= 0.24 ? `唇は薄めで（口の幅の約${P(n.lipR)}％）、さっぱりした合理的な相とされます。感情に流されず、判断が速いタイプです。` : `唇の厚みはほどよく（口の幅の約${P(n.lipR)}％）、情と理性のバランスが取れた相とされます。`);
+  if (n.chinR != null) T.chin = n.chinR >= 0.80 ? `顎の幅は頬の幅の約${P(n.chinR)}％としっかりしています。晩年運と粘り強さを表し、どっしり構える力のある相です。人望も集めやすいとされます。` : (n.chinR <= 0.64 ? `顎の幅は頬の幅の約${P(n.chinR)}％とシャープです。繊細さと美的センスの相で、晩年は自分の世界を大切にするタイプとされます。` : `顎の幅は頬の幅の約${P(n.chinR)}％でバランスが取れています。晩年運は安定型で、無理のない積み重ねが実る相です。`);
+  if (n.symR != null) T.symmetry = n.symR <= 0.05 ? `顔の左右差は約${P(n.symR)}％と小さく、バランスの良い相です。表と裏の顔に差が少なく、誠実な印象を与えるとされます。` : `顔の左右差は約${P(n.symR)}％あります。表に出る顔と内面に違いがある、二面性の魅力を持つ相とされます。場面で使い分けられる器用さがあります。`;
+  return T;
+}
+const FACE_FEATURE_KEYS = ["eyesGap", "eyeSize", "eyeTilt", "brow", "forehead", "noseLen", "noseWidth", "mouth", "lips", "chin", "symmetry"];
+function faceFeatureTexts(face){
+  if (face && face.featureTexts) return FACE_FEATURE_KEYS.map(k => face.featureTexts[k]).filter(Boolean);
+  if (face && face.features) return face.features.map(k => FACE_FEATURES[k]).filter(Boolean);
+  return [];
+}
 async function measureFace(img){
     if (!_faceLM) _faceLM = await makeLM("face");
     const res = _faceLM.detect(img);
@@ -2007,13 +2070,28 @@ async function measureFace(img){
     const total = parts[0] + parts[1] + parts[2];
     const pcts = parts.map(p => Math.round(p / total * 100));
     const levels = parts.map(p => { const r = p / total; return r > 0.37 ? "long" : (r < 0.29 ? "short" : "bal"); });
-    const eyeW = (D(33, 133) + D(362, 263)) / 2, gap = D(133, 362);
+    const eyeWR = D(33, 133), eyeWL = D(362, 263), eyeW = (eyeWR + eyeWL) / 2, gap = D(133, 362);
     const eyes = gap / eyeW >= 1.15 ? "eyesWide" : (gap / eyeW <= 0.85 ? "eyesNarrow" : "eyesStd");
     const noseRatio = D(168, 94) / fl;
     const nose = noseRatio >= 0.36 ? "noseLong" : (noseRatio <= 0.30 ? "noseShort" : "noseStd");
     const mouthRatio = D(61, 291) / cw;
     const mouth = mouthRatio >= 0.42 ? "mouthBig" : (mouthRatio <= 0.34 ? "mouthSmall" : "mouthStd");
-    const data = { shape, pcts, levels, features: [eyes, nose, mouth], manual: false };
+    const Y = i => lm[i].y * h;
+    const nums = {
+      eyeGapR: gap / eyeW,
+      eyeSizeR: eyeW / cw,
+      eyeTiltR: (((Y(133) - Y(33)) / eyeWR) + ((Y(362) - Y(263)) / eyeWL)) / 2,
+      browGapR: D(107, 336) / eyeW,
+      browTiltR: (((Y(70) - Y(107)) + (Y(300) - Y(336))) / 2) / eyeW,
+      foreheadR: parts[0] / total,
+      noseLenR: noseRatio,
+      noseWidthR: D(129, 358) / cw,
+      mouthR: mouthRatio,
+      lipR: D(0, 17) / D(61, 291),
+      chinR: jw / cw,
+      symR: Math.abs(eyeWR - eyeWL) / eyeW + Math.abs(Y(61) - Y(291)) / fl,
+    };
+    const data = { shape, pcts, levels, features: [eyes, nose, mouth], nums, featureTexts: buildFaceTexts(nums), manual: false };
     const cv = document.createElement("canvas");
     const scale = Math.min(1, 700 / w);
     cv.width = w * scale; cv.height = h * scale;
@@ -2098,7 +2176,14 @@ function bindPhoto(kind, ids, set){
         const shapeVotes = {};
         for (const x of results) shapeVotes[x.data.shape] = (shapeVotes[x.data.shape] || 0) + 1;
         const shape = Object.entries(shapeVotes).sort((a, b) => b[1] - a[1])[0][0];
-        r = { data: { shape, pcts, levels: [0, 1, 2].map(i => levelOf(pcts[i])), features: results[0].data.features, manual: false }, canvasList: results.map(x => x.canvas), lineCount: 0, photoCount: files.length };
+        let avgNums = null, avgTexts = null;
+        const numSets = results.map(x => x.data.nums).filter(Boolean);
+        if (numSets.length){
+          avgNums = {};
+          for (const k of Object.keys(numSets[0])) avgNums[k] = numSets.reduce((a, x) => a + (x[k] || 0), 0) / numSets.length;
+          avgTexts = buildFaceTexts(avgNums);
+        }
+        r = { data: { shape, pcts, levels: [0, 1, 2].map(i => levelOf(pcts[i])), features: results[0].data.features, nums: avgNums, featureTexts: avgTexts, manual: false }, canvasList: results.map(x => x.canvas), lineCount: 0, photoCount: files.length };
       }
       prev.innerHTML = ""; r.canvasList.forEach((c, i) => { if (i) c.style.marginTop = "8px"; prev.appendChild(c); });
       if (kind === "hand"){
